@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>週歲抓周互動派對｜大螢幕主控端</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body class="min-h-screen flex flex-col bg-gradient-to-br from-amber-50 via-orange-50 to-rose-50">
+
+  <!-- 頂部狀態列 -->
+  <header class="bg-white/90 backdrop-blur border-b border-amber-200 px-6 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <a href="./index.html" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700">← 返回後台</a>
+      <h1 id="roomTitle" class="font-black text-lg sm:text-2xl text-amber-950">載入房間中...</h1>
+    </div>
+    <div class="flex items-center gap-3">
+      <div class="bg-amber-100 border border-amber-300 px-3.5 py-1 rounded-xl text-sm font-black text-amber-950">
+        房號：<span id="roomCodeBadge" class="tracking-widest text-orange-600">------</span>
+      </div>
+      <div class="bg-emerald-100 border border-emerald-300 px-3.5 py-1 rounded-xl text-sm font-black text-emerald-900">
+        👥 <span id="playerCountBadge">0</span> 人在線
+      </div>
+      <button id="btnToggleMute" class="px-3 py-1.5 rounded-xl bg-gray-900 text-white text-xs font-bold">🔊 音效開</button>
+    </div>
+  </header>
+
+  <!-- 主舞台區域 -->
+  <main id="stage" class="flex-1 max-w-6xl w-full mx-auto px-6 py-8 flex flex-col justify-center">
+    <div class="text-center text-gray-500 font-bold">正在驗證主持人身分與房間資料...</div>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import { getDatabase, ref, onValue, update, set, get, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+    import { firebaseConfig, isFirebaseConfigured } from "./js/firebase-config.js";
+
+    const params = new URLSearchParams(window.location.search);
+    const roomId = (params.get("room") || "").toUpperCase();
+    document.getElementById("roomCodeBadge").textContent = roomId || "無效房號";
+
+    if (!isFirebaseConfigured() || !roomId) {
+      document.getElementById("stage").innerHTML = `
+        <div class="bg-white rounded-3xl p-8 text-center max-w-md mx-auto card-shadow space-y-4">
+          <div class="text-4xl">⚠️</div>
+          <h2 class="text-xl font-black">無法開啟大螢幕房間</h2>
+          <p class="text-sm text-gray-600">請先從主辦方備課後台建立房間，並確認已設定 Firebase。</p>
+          <a href="./index.html" class="inline-block bg-amber-500 text-white font-bold px-5 py-2.5 rounded-xl">前往備課後台</a>
+        </div>
+      `;
+      throw new Error("Missing roomId or Firebase config");
+    }
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    // 內建 Web Audio API 簡易合成音效（免外部 MP3 檔案）
+    let isMuted = false;
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playTone(freq, duration = 0.12, type = "sine") {
+      if (isMuted) return;
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+    function playFanfare() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        setTimeout(() => playTone(f, 0.25, "triangle"), i * 110);
+      });
+    }
+
+    document.getElementById("btnToggleMute").onclick = (e) => {
+      isMuted = !isMuted;
+      e.target.textContent = isMuted ? "🔇 靜音中" : "🔊 音效開";
+    };
+
+    let roomData = null;
+    let secretAnswers = {};
+    let timerInterval = null;
+    let selectedWinningIds = new Set();
+    let lastRenderedKey = "";
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        document.getElementById("stage").innerHTML = `
+          <div class="bg-white rounded-3xl p-8 text-center max-w-md mx-auto card-shadow space-y-4">
+            <div class="text-4xl">🔐</div>
+            <h2 class="text-xl font-black">請登入主辦方 Google 帳號</h2>
+            <p class="text-sm text-gray-600">需使用建立此房間的 Google 帳號才能控制流程。</p>
+            <button id="btnHostReLogin" class="bg-gray-900 text-white font-bold px-5 py-2.5 rounded-xl">Google 登入</button>
+          </div>
+        `;
+        document.getElementById("btnHostReLogin").onclick = () => signInWithPopup(auth, new GoogleAuthProvider());
+        return;
+      }
+
+      // 讀取正解
+      const secSnap = await get(ref(db, `rooms/${roomId}/secretAnswers`));
+      if (secSnap.exists()) secretAnswers = secSnap.val();
+
+      // 監聽房間即時狀態
+      onValue(ref(db, `rooms/${roomId}`), (snap) => {
+        if (!snap.exists()) {
+          document.getElementById("stage").innerHTML = `<div class="text-center font-bold text-rose-600">找不到房號 ${roomId}</div>`;
+          return;
+        }
+        roomData = snap.val();
+        document.getElementById("roomTitle").textContent = roomData.meta?.title || "週歲抓周派對";
+        const players = roomData.players || {};
+        document.getElementById("playerCountBadge").textContent = Object.keys(players).length;
+        renderStage();
+      });
+    });
+
+    function clearTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function renderStage() {
+      const meta = roomData.meta || {};
+      const phase = meta.phase || "lobby";
+      const qIndex = meta.qIndex || 0;
+      const players = roomData.players || {};
+      const stage = document.getElementById("stage");
+
+      // 避免每秒因玩家加入而重刷整個倒數計時器或重畫 QRCode
+      const stateKey = `${phase}_${qIndex}`;
+
+      if (phase === "lobby") {
+        clearTimer();
+        if (lastRenderedKey !== stateKey) {
+          lastRenderedKey = stateKey;
+          const guestUrl = new URL(`guest.html?room=${encodeURIComponent(roomId)}`, window.location.href).href;
+          stage.innerHTML = `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center animate-pop">
+              <div class="lg:col-span-5 bg-white rounded-3xl p-8 text-center card-shadow border border-amber-100 space-y-4">
+                <div class="inline-block bg-amber-100 text-amber-900 text-xs font-black px-3 py-1 rounded-full">手機掃碼免註冊進場</div>
+                <div id="qrcodeBox" class="flex justify-center p-3 bg-white rounded-2xl border-2 border-dashed border-amber-300 mx-auto w-fit"></div>
+                <div class="text-sm text-gray-500">或開啟賓客端輸入房號：</div>
+                <div class="text-4xl font-black tracking-widest text-orange-600">${roomId}</div>
+                <div class="text-[11px] text-gray-400 break-all">${guestUrl}</div>
+              </div>
+
+              <div class="lg:col-span-7 space-y-6">
+                <div class="bg-white/90 rounded-3xl p-6 card-shadow border border-amber-100 min-h-[260px] flex flex-col justify-between">
+                  <div>
+                    <div class="flex items-center justify-between mb-4">
+                      <h2 class="text-xl font-black text-gray-900">已入場親友團 (<span id="lobbyCount">0</span>)</h2>
+                      <span class="text-xs text-amber-700 font-bold">前半場問答賺積分・後半場押寶抓周！</span>
+                    </div>
+                    <div id="lobbyPlayersGrid" class="flex flex-wrap gap-2.5"></div>
+                  </div>
+                  <div class="pt-6 border-t border-amber-100 flex justify-end gap-3">
+                    <button id="btnSkipToBet" class="px-4 py-3 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-sm">
+                      直接跳至抓周押寶 →
+                    </button>
+                    <button id="btnStartQuiz" class="px-7 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-lg shadow-lg btn-press">
+                      🎮 開始第一題問答！
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+          new QRCode(document.getElementById("qrcodeBox"), {
+            text: guestUrl,
+            width: 210,
+            height: 210,
+            colorDark: "#1F2937",
+            colorLight: "#FFFFFF"
+          });
+
+          document.getElementById("btnStartQuiz").onclick = () => startQuestion(0);
+          document.getElementById("btnSkipToBet").onclick = () => openBetting();
+        }
+
+        // 即時更新大廳玩家列表
+        const pList = Object.values(players);
+        const countEl = document.getElementById("lobbyCount");
+        const gridEl = document.getElementById("lobbyPlayersGrid");
+        if (countEl) countEl.textContent = pList.length;
+        if (gridEl) {
+          gridEl.innerHTML = pList.length === 0
+            ? `<p class="text-gray-400 text-sm py-8 w-full text-center">等待賓客掃描左側 QR Code 加入中...</p>`
+            : pList.map(p => `
+                <span class="inline-flex items-center gap-1.5 bg-amber-50 border border-amber-200 px-3.5 py-2 rounded-2xl font-bold text-gray-800 shadow-sm animate-pop">
+                  <span class="text-xl">${escapeHtml(p.avatar || "🐻")}</span>
+                  <span>${escapeHtml(p.name)}</span>
+                </span>
+              `).join("");
+        }
+        return;
+      }
+
+      if (phase === "quiz_q") {
+        const qObj = roomData.publicQuestions[qIndex];
+        const answers = (roomData.answers && roomData.answers[qIndex]) || {};
+        const ansCount = Object.keys(answers).length;
+        const totalPlayers = Object.keys(players).length;
+
+        if (lastRenderedKey !== stateKey) {
+          lastRenderedKey = stateKey;
+          clearTimer();
+          const colors = ["kahoot-red", "kahoot-blue", "kahoot-yellow", "kahoot-green"];
+          const shapes = ["▲", "◆", "●", "■"];
+
+          stage.innerHTML = `
+            <div class="space-y-6 animate-pop">
+              <div class="flex items-center justify-between">
+                <span class="bg-gray-900 text-white font-black px-4 py-1.5 rounded-2xl text-sm">
+                  第 ${qIndex + 1} / ${roomData.publicQuestions.length} 題
+                </span>
+                <div class="flex items-center gap-4">
+                  <div class="bg-white px-4 py-1.5 rounded-2xl font-black text-gray-800 shadow-sm">
+                    作答進度：<span id="ansProgress" class="text-orange-600">${ansCount}</span> / ${totalPlayers}
+                  </div>
+                  <button id="btnRevealNow" class="bg-gray-900 hover:bg-gray-800 text-white font-bold px-4 py-2 rounded-2xl text-sm btn-press">
+                    立即揭曉答案 ⏭
+                  </button>
+                </div>
+              </div>
+
+              <div class="bg-white rounded-3xl p-8 text-center card-shadow border border-amber-100 relative">
+                <div id="timerCircle" class="w-16 h-16 rounded-full bg-amber-500 text-white font-black text-2xl flex items-center justify-center mx-auto mb-4 shadow-md">
+                  ${qObj.timeLimit}
+                </div>
+                <h2 class="text-2xl sm:text-4xl font-black text-gray-900 leading-snug">${escapeHtml(qObj.q)}</h2>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                ${qObj.options.map((opt, i) => `
+                  <div class="${colors[i]} text-white rounded-2xl p-6 flex items-center gap-4 shadow-md">
+                    <span class="text-3xl opacity-90">${shapes[i]}</span>
+                    <span class="text-xl sm:text-2xl font-black">${escapeHtml(opt)}</span>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          `;
+
+          document.getElementById("btnRevealNow").onclick = () => revealAnswer(qIndex);
+
+          let remaining = qObj.timeLimit || 15;
+          timerInterval = setInterval(() => {
+            remaining--;
+            const tEl = document.getElementById("timerCircle");
+            if (tEl) tEl.textContent = Math.max(0, remaining);
+            if (remaining <= 5 && remaining > 0) playTone(880, 0.08);
+            if (remaining <= 0) {
+              clearTimer();
+              revealAnswer(qIndex);
+            }
+          }, 1000);
+        }
+
+        const progEl = document.getElementById("ansProgress");
+        if (progEl) progEl.textContent = ansCount;
+        // 若全員皆已作答，自動提前揭曉
+        if (totalPlayers > 0 && ansCount >= totalPlayers && timerInterval) {
+          clearTimer();
+          setTimeout(() => revealAnswer(qIndex), 600);
+        }
+        return;
+      }
+
+      if (phase === "quiz_reveal") {
+        clearTimer();
+        if (lastRenderedKey !== stateKey) {
+          lastRenderedKey = stateKey;
+          playFanfare();
+          const qObj = roomData.publicQuestions[qIndex];
+          const correctIdx = Number(secretAnswers[qIndex]);
+          const answers = (roomData.answers && roomData.answers[qIndex]) || {};
+          const counts = [0, 0, 0, 0];
+          Object.values(answers).forEach(a => {
+            if (counts[a.choice] !== undefined) counts[a.choice]++;
+          });
+          const maxCount = Math.max(1, ...counts);
+          const colors = ["bg-rose-500", "bg-sky-500", "bg-amber-500", "bg-emerald-500"];
+          const shapes = ["▲", "◆", "●", "■"];
+
+          const ranked = Object.entries(players)
+            .map(([uid, p]) => ({ uid, ...p }))
+            .sort((a, b) => (b.score || 0) - (a.score || 0))
+            .slice(0, 5);
+
+          const isLastQ = qIndex + 1 >= roomData.publicQuestions.length;
+
+          stage.innerHTML = `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-pop">
+              <div class="lg:col-span-7 bg-white rounded-3xl p-6 card-shadow border border-amber-100 space-y-6">
+                <div>
+                  <span class="text-xs font-black text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full">正確答案揭曉</span>
+                  <h2 class="text-xl sm:text-2xl font-black text-gray-900 mt-2">${escapeHtml(qObj.q)}</h2>
+                </div>
+
+                <!-- 長條統計圖 -->
+                <div class="grid grid-cols-4 gap-3 items-end h-44 pt-6 px-2 border-b border-gray-200">
+                  ${[0, 1, 2, 3].map(i => {
+                    const pct = Math.round((counts[i] / maxCount) * 100);
+                    const isRight = i === correctIdx;
+                    return `
+                      <div class="flex flex-col items-center h-full justify-end">
+                        <span class="text-sm font-black mb-1 ${isRight ? "text-emerald-600" : "text-gray-500"}">${counts[i]} 人 ${isRight ? "✔" : ""}</span>
+                        <div class="w-full rounded-t-xl ${colors[i]} ${isRight ? "ring-4 ring-emerald-300" : "opacity-45"} transition-all" style="height: ${Math.max(12, pct)}%"></div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  ${qObj.options.map((opt, i) => {
+                    const isRight = i === correctIdx;
+                    return `
+                      <div class="p-3 rounded-2xl border-2 flex items-center justify-between ${isRight ? "border-emerald-500 bg-emerald-50 font-black text-emerald-950" : "border-gray-100 bg-gray-50 text-gray-400"}">
+                        <span>${shapes[i]} ${escapeHtml(opt)}</span>
+                        ${isRight ? `<span class="text-emerald-600 text-lg">✅</span>` : ""}
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+
+              <div class="lg:col-span-5 bg-white rounded-3xl p-6 card-shadow border border-amber-100 flex flex-col justify-between">
+                <div>
+                  <h3 class="text-lg font-black text-gray-900 mb-3">🏆 目前積分排行榜 (Top 5)</h3>
+                  <div class="space-y-2.5">
+                    ${ranked.map((p, idx) => `
+                      <div class="flex items-center justify-between bg-amber-50/70 px-4 py-2.5 rounded-2xl border border-amber-100">
+                        <div class="flex items-center gap-2.5">
+                          <span class="w-6 h-6 rounded-full bg-amber-500 text-white text-xs font-black flex items-center justify-center">${idx + 1}</span>
+                          <span class="text-xl">${escapeHtml(p.avatar || "🐻")}</span>
+                          <span class="font-bold text-gray-900">${escapeHtml(p.name)}</span>
+                        </div>
+                        <span class="font-black text-orange-600">${p.score || 0} 分</span>
+                      </div>
+                    `).join("")}
+                  </div>
+                </div>
+
+                <div class="pt-5 mt-4 border-t border-gray-100">
+                  ${isLastQ
+                    ? `<button id="btnGoBetting" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-500 to-orange-500 text-white font-black text-lg shadow-lg btn-press">🔮 進入重頭戲：抓周神預測押寶！</button>`
+                    : `<button id="btnNextQ" class="w-full py-3.5 rounded-2xl bg-gray-900 hover:bg-gray-800 text-white font-black text-lg shadow-lg btn-press">下一題 (${qIndex + 2} / ${roomData.publicQuestions.length}) →</button>`
+                  }
+                </div>
+              </div>
+            </div>
+          `;
+
+          if (isLastQ) {
+            document.getElementById("btnGoBetting").onclick = () => openBetting();
+          } else {
+            document.getElementById("btnNextQ").onclick = () => startQuestion(qIndex + 1);
+          }
+        }
+        return;
+      }
+
+      if (phase === "bet_open" || phase === "bet_locked") {
+        clearTimer();
+        const bets = roomData.bets || {};
+        const betCount = Object.keys(bets).length;
+        const totalPlayers = Object.keys(players).length;
+        const items = roomData.items || [];
+
+        if (lastRenderedKey !== stateKey) {
+          lastRenderedKey = stateKey;
+          selectedWinningIds.clear();
+        }
+
+        // 統計每個物品被押注人數
+        const itemBetStats = {};
+        items.forEach(it => itemBetStats[it.id] = { count: 0, total: 0 });
+        Object.values(bets).forEach(b => {
+          if (itemBetStats[b.itemId]) {
+            itemBetStats[b.itemId].count++;
+            itemBetStats[b.itemId].total += Number(b.amount || 0);
+          }
+        });
+
+        stage.innerHTML = `
+          <div class="space-y-6 animate-pop">
+            <div class="bg-white rounded-3xl p-6 card-shadow border border-amber-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <span class="text-xs font-black px-3 py-1 rounded-full ${phase === "bet_open" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}">
+                  ${phase === "bet_open" ? "🟢 賓客手機押寶開放中" : "🔒 已鎖定下注・請勾選寶寶抓到的物品"}
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-black text-gray-900 mt-2">
+                  ${phase === "bet_open" ? "請大家在手機上預測寶寶會抓哪一樣！" : "寶寶抓到了什麼？（可複選多項開獎）"}
+                </h2>
+              </div>
+              <div class="flex items-center gap-3">
+                <div class="bg-amber-50 border border-amber-200 px-4 py-2 rounded-2xl text-sm font-black text-amber-950">
+                  已下注：${betCount} / ${totalPlayers} 人
+                </div>
+                ${phase === "bet_open"
+                  ? `<button id="btnLockBets" class="px-5 py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black shadow-md btn-press">🔒 截止下注並準備開獎</button>`
+                  : `<button id="btnSettleWinners" class="px-6 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black shadow-lg btn-press">🎉 確認開獎結算！</button>`
+                }
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+              ${items.map(it => {
+                const stat = itemBetStats[it.id] || { count: 0, total: 0 };
+                const isSelected = selectedWinningIds.has(it.id);
+                return `
+                  <div data-win-id="${it.id}" class="win-item-card rounded-3xl p-5 border-4 transition text-center space-y-2 ${
+                    phase === "bet_locked" ? "cursor-pointer" : ""
+                  } ${
+                    isSelected
+                      ? "border-rose-500 bg-rose-50 shadow-lg scale-[1.02]"
+                      : "border-white bg-white card-shadow"
+                  }">
+                    <div class="text-5xl animate-float">${escapeHtml(it.icon)}</div>
+                    <div class="font-black text-xl text-gray-900">${escapeHtml(it.name)}</div>
+                    <div class="inline-block text-xs font-black bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">賠率 ${it.odds}x</div>
+                    <div class="text-xs text-gray-500 pt-1">
+                      ${stat.count} 人看好（共 ${stat.total} 分）
+                    </div>
+                    ${phase === "bet_locked"
+                      ? `<div class="pt-1 text-xs font-black ${isSelected ? "text-rose-600" : "text-gray-400"}">${isSelected ? "✅ 已選為中獎物品" : "點擊選取"}</div>`
+                      : ""
+                    }
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+
+        if (phase === "bet_open") {
+          document.getElementById("btnLockBets").onclick = () => {
+            update(ref(db, `rooms/${roomId}/meta`), { phase: "bet_locked" });
+          };
+        } else {
+          document.querySelectorAll(".win-item-card").forEach(card => {
+            card.onclick = () => {
+              const id = card.dataset.winId;
+              if (selectedWinningIds.has(id)) selectedWinningIds.delete(id);
+              else selectedWinningIds.add(id);
+              renderStage();
+            };
+          });
+          document.getElementById("btnSettleWinners").onclick = () => settleGrabTest();
+        }
+        return;
+      }
+
+      if (phase === "final") {
+        clearTimer();
+        if (lastRenderedKey !== stateKey) {
+          lastRenderedKey = stateKey;
+          playFanfare();
+          if (window.confetti) {
+            confetti({ particleCount: 140, spread: 80, origin: { y: 0.6 } });
+          }
+        }
+
+        const winningIds = meta.winningItems || [];
+        const winObjs = (roomData.items || []).filter(i => winningIds.includes(i.id));
+        const ranked = Object.entries(players)
+          .map(([uid, p]) => ({ uid, ...p }))
+          .sort((a, b) => (b.score || 0) - (a.score || 0));
+
+        stage.innerHTML = `
+          <div class="space-y-6 animate-pop">
+            <div class="bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-3xl p-6 text-center shadow-xl space-y-2">
+              <div class="text-sm font-black uppercase tracking-widest opacity-90">🎊 抓周正式開獎結果 🎊</div>
+              <div class="flex flex-wrap justify-center gap-3 pt-1">
+                ${winObjs.map(w => `
+                  <span class="bg-white text-gray-900 px-5 py-2 rounded-2xl font-black text-2xl shadow">
+                    ${escapeHtml(w.icon)} ${escapeHtml(w.name)}
+                  </span>
+                `).join("")}
+              </div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-6 card-shadow border border-amber-100">
+              <h3 class="text-xl font-black text-gray-900 mb-4 text-center">🏆 最終總積分榮譽榜</h3>
+              <div class="max-w-2xl mx-auto space-y-3">
+                ${ranked.map((p, idx) => {
+                  const medals = ["🥇", "🥈", "🥉"];
+                  return `
+                    <div class="flex items-center justify-between px-5 py-3.5 rounded-2xl border ${
+                      idx === 0 ? "bg-amber-100/80 border-amber-400 scale-[1.02]" : "bg-gray-50 border-gray-200"
+                    }">
+                      <div class="flex items-center gap-3">
+                        <span class="text-2xl font-black w-8 text-center">${medals[idx] || idx + 1}</span>
+                        <span class="text-2xl">${escapeHtml(p.avatar || "🐻")}</span>
+                        <span class="font-black text-lg text-gray-900">${escapeHtml(p.name)}</span>
+                      </div>
+                      <span class="font-black text-xl text-orange-600">${p.score || 0} 分</span>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    async function startQuestion(idx) {
+      await update(ref(db, `rooms/${roomId}/meta`), {
+        phase: "quiz_q",
+        qIndex: idx,
+        qStartTime: serverTimestamp()
+      });
+    }
+
+    async function revealAnswer(idx) {
+      const snap = await get(ref(db, `rooms/${roomId}`));
+      const data = snap.val();
+      const qObj = data.publicQuestions[idx];
+      const qStart = data.meta?.qStartTime || Date.now();
+      const correctIdx = Number(secretAnswers[idx]);
+      const answers = (data.answers && data.answers[idx]) || {};
+      const players = data.players || {};
+      const timeLimit = qObj.timeLimit || 15;
+
+      const updates = {};
+      updates[`rooms/${roomId}/meta/phase`] = "quiz_reveal";
+
+      Object.entries(players).forEach(([uid, p]) => {
+        const ans = answers[uid];
+        let earned = 0;
+        let isCorrect = false;
+        if (ans && Number(ans.choice) === correctIdx) {
+          isCorrect = true;
+          const elapsed = Math.max(0, ((ans.timestamp || qStart) - qStart) / 1000);
+          const speedRatio = Math.max(0, Math.min(1, 1 - elapsed / timeLimit));
+          earned = Math.round(600 + 400 * speedRatio);
+        }
+        const newScore = (p.score || 0) + earned;
+        updates[`rooms/${roomId}/players/${uid}/score`] = newScore;
+        updates[`rooms/${roomId}/roundResults/${idx}/${uid}`] = { earned, isCorrect };
+      });
+
+      await update(ref(db), updates);
+    }
+
+    async function openBetting() {
+      await update(ref(db, `rooms/${roomId}/meta`), {
+        phase: "bet_open"
+      });
+    }
+
+    async function settleGrabTest() {
+      if (selectedWinningIds.size === 0) {
+        alert("請至少點選 1 項寶寶抓到的物品！");
+        return;
+      }
+      const snap = await get(ref(db, `rooms/${roomId}`));
+      const data = snap.val();
+      const players = data.players || {};
+      const bets = data.bets || {};
+      const items = data.items || [];
+      const itemMap = {};
+      items.forEach(it => itemMap[it.id] = it);
+
+      const winArr = Array.from(selectedWinningIds);
+      const updates = {};
+      updates[`rooms/${roomId}/meta/phase`] = "final";
+      updates[`rooms/${roomId}/meta/winningItems`] = winArr;
+
+      Object.entries(players).forEach(([uid, p]) => {
+        const currentScore = p.score || 0;
+        const bankroll = Math.max(currentScore, 500);
+        const bet = bets[uid];
+        let newScore = currentScore;
+        let won = false;
+        let payout = 0;
+        let betItemName = "";
+
+        if (bet && itemMap[bet.itemId]) {
+          const item = itemMap[bet.itemId];
+          betItemName = `${item.icon} ${item.name}`;
+          const validBet = Math.min(bankroll, Math.max(0, Number(bet.amount || 0)));
+          const unbet = bankroll - validBet;
+          if (winArr.includes(bet.itemId)) {
+            won = true;
+            payout = Math.round(validBet * Number(item.odds || 2));
+            newScore = unbet + payout;
+          } else {
+            newScore = unbet;
+          }
+        }
+        updates[`rooms/${roomId}/players/${uid}/score`] = newScore;
+        updates[`rooms/${roomId}/finalResults/${uid}`] = {
+          won,
+          payout,
+          betItemName,
+          newScore
+        };
+      });
+
+      await update(ref(db), updates);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>

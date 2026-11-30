@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>週歲抓周互動派對｜主辦方備課後台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body class="min-h-screen pb-24">
+
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-amber-100">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="text-3xl">👶</span>
+        <div>
+          <h1 class="font-black text-lg sm:text-xl text-amber-900 tracking-tight">抓周互動派對｜主辦方後台</h1>
+          <p class="text-xs text-amber-700/80">備課編輯・線上試算表匯入・一鍵大螢幕開局</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <a href="./guest.html" target="_blank" class="text-xs sm:text-sm px-3 py-2 rounded-xl border border-amber-200 text-amber-800 hover:bg-amber-50 font-bold">
+          📱 預覽賓客端
+        </a>
+        <div id="authArea">
+          <button id="btnGoogleLogin" class="flex items-center gap-2 bg-gray-900 hover:bg-gray-800 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl shadow-sm transition">
+            <span>G</span>
+            <span>主辦方 Google 登入</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Firebase 未設定提示橫幅 -->
+  <div id="firebaseWarning" class="hidden bg-rose-50 border-b border-rose-200 text-rose-800 px-4 py-3 text-sm">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div>
+        <strong>⚠️ 尚未設定 Firebase 連線資訊：</strong>目前處於「本機草稿模式」。請編輯 <code class="bg-rose-100 px-1.5 py-0.5 rounded font-mono text-xs">js/firebase-config.js</code> 並貼上你的 Firebase Config，即可啟用 Google 登入與多人即時連線開局！
+      </div>
+      <a href="#setupGuide" class="underline font-bold shrink-0">查看設定步驟 ↓</a>
+    </div>
+  </div>
+
+  <main class="max-w-6xl mx-auto px-4 pt-6 space-y-8">
+
+    <!-- 區塊 1：活動基本資訊與雲端存檔 -->
+    <section class="bg-white rounded-3xl p-6 border border-amber-100 card-shadow">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex-1">
+          <label class="block text-xs font-bold text-amber-800 uppercase tracking-wider mb-1">活動派對名稱</label>
+          <input id="eventTitle" type="text" value="小寶貝的週歲抓周派對 🎉"
+            class="w-full text-xl sm:text-2xl font-black text-gray-900 bg-amber-50/60 border border-amber-200 rounded-2xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-400"
+            placeholder="例如：小湯圓週歲抓周同樂會" />
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5 pt-2 md:pt-5">
+          <button id="btnSaveCloud" class="px-4 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-sm transition">
+            💾 儲存設定
+          </button>
+          <button id="btnLoadCloud" class="hidden px-4 py-2.5 rounded-xl bg-white border border-amber-200 hover:bg-amber-50 text-amber-900 font-bold text-sm transition">
+            ☁️ 載入雲端備課
+          </button>
+          <button id="btnLaunchRoom" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-sm sm:text-base shadow-md btn-press">
+            🚀 建立房間並開啟大螢幕
+          </button>
+        </div>
+      </div>
+      <div id="saveStatus" class="text-xs text-gray-500 mt-2"></div>
+    </section>
+
+    <!-- 區塊 2：抓周物品勾選與自訂新增 -->
+    <section class="bg-white rounded-3xl p-6 border border-amber-100 card-shadow space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-amber-100 pb-4">
+        <div>
+          <h2 class="text-xl font-black text-gray-900 flex items-center gap-2">
+            <span>🧺</span> 第一步：設定抓周押寶物品
+            <span id="selectedItemCount" class="text-xs bg-amber-100 text-amber-900 px-2.5 py-1 rounded-full font-bold">已選 8 項</span>
+          </h2>
+          <p class="text-sm text-gray-500 mt-0.5">勾選現場準備的抓周道具，也可設定賠率倍數或新增專屬物品。</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btnPreset8" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200">經典 8 項</button>
+          <button id="btnSelectAllItems" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">全選</button>
+          <button id="btnClearItems" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">清空</button>
+        </div>
+      </div>
+
+      <!-- 物品網格 -->
+      <div id="itemsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+
+      <!-- 新增自訂抓周物品 -->
+      <div class="bg-amber-50/70 rounded-2xl p-4 border border-amber-200/80">
+        <div class="text-xs font-bold text-amber-900 mb-2">＋ 新增自訂抓周物品（例如：樂高、高爾夫球、吉他、手機）</div>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <input id="customItemIcon" type="text" maxlength="4" value="🎁"
+            class="sm:col-span-2 text-center text-xl bg-white border border-amber-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-400"
+            placeholder="Emoji" />
+          <input id="customItemName" type="text" maxlength="12"
+            class="sm:col-span-4 bg-white border border-amber-200 rounded-xl px-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-400"
+            placeholder="物品名稱（如：高爾夫球）" />
+          <input id="customItemDesc" type="text" maxlength="20"
+            class="sm:col-span-3 bg-white border border-amber-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
+            placeholder="寓意說明（選填）" />
+          <select id="customItemOdds"
+            class="sm:col-span-1 bg-white border border-amber-200 rounded-xl px-2 py-2 text-sm font-bold text-center">
+            <option value="1.5">1.5x</option>
+            <option value="2" selected>2.0x</option>
+            <option value="2.5">2.5x</option>
+            <option value="3">3.0x</option>
+          </select>
+          <button id="btnAddCustomItem"
+            class="sm:col-span-2 bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm rounded-xl py-2 px-3 btn-press">
+            新增物品
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 區塊 3：問答題庫與線上試算表匯入 -->
+    <section class="bg-white rounded-3xl p-6 border border-amber-100 card-shadow space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-amber-100 pb-4">
+        <div>
+          <h2 class="text-xl font-black text-gray-900 flex items-center gap-2">
+            <span>❓</span> 第二步：編輯暖場搶答題庫
+            <span id="questionCountBadge" class="text-xs bg-sky-100 text-sky-900 px-2.5 py-1 rounded-full font-bold">共 5 題</span>
+          </h2>
+          <p class="text-sm text-gray-500 mt-0.5">支援直接貼上公開的 Google 線上試算表網址、上傳 CSV，或直接在下方編輯題目。</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <a href="./sample_questions.csv" download="抓周問答題庫範本.csv"
+            class="text-xs font-bold px-3 py-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100">
+            📄 下載 CSV 範本
+          </a>
+          <label class="cursor-pointer text-xs font-bold px-3 py-2 rounded-xl bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100">
+            📂 上傳本機 CSV
+            <input id="csvFileInput" type="file" accept=".csv,text/csv" class="hidden" />
+          </label>
+          <button id="btnAddQuestion"
+            class="text-xs font-bold px-3.5 py-2 rounded-xl bg-gray-900 text-white hover:bg-gray-800 btn-press">
+            ＋ 新增一題
+          </button>
+        </div>
+      </div>
+
+      <!-- Google 線上試算表匯入列 -->
+      <div class="bg-sky-50/70 rounded-2xl p-4 border border-sky-200/80 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-black text-sky-900">📊 從線上 Google 試算表 (Google Sheets) 匯入題庫</span>
+          <span class="text-[11px] text-sky-700">試算表權限請設為「知道連結的任何人均可檢視」，欄位：<code class="bg-white px-1 rounded">題目, 選項A, 選項B, 選項C, 選項D, 正解(A/B/C/D), 秒數</code></span>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="googleSheetUrl" type="url"
+            class="flex-1 bg-white border border-sky-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400"
+            placeholder="貼上 Google 試算表網址，例如：https://docs.google.com/spreadsheets/d/1BxiMVs0.../edit" />
+          <div class="flex gap-2">
+            <select id="importMode" class="bg-white border border-sky-200 rounded-xl px-3 py-2 text-xs font-bold text-gray-700">
+              <option value="replace">覆蓋現有題庫</option>
+              <option value="append">附加到題庫後方</option>
+            </select>
+            <button id="btnImportSheet"
+              class="bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm px-4 py-2 rounded-xl shrink-0 btn-press">
+              讀取匯入
+            </button>
+          </div>
+        </div>
+        <div id="importFeedback" class="text-xs font-medium hidden"></div>
+      </div>
+
+      <!-- 題目編輯列表 -->
+      <div id="questionsList" class="space-y-4"></div>
+    </section>
+
+    <!-- 區塊 4：GitHub + Firebase 快速部署說明 -->
+    <section id="setupGuide" class="bg-gray-900 text-gray-100 rounded-3xl p-6 space-y-3">
+      <h3 class="text-base font-black text-amber-400">🛠️ GitHub Pages + Firebase 啟用檢查清單</h3>
+      <ol class="list-decimal list-inside text-xs sm:text-sm text-gray-300 space-y-1.5 leading-relaxed">
+        <li>至 <strong class="text-white">Firebase Console</strong> 建立專案，開啟 <strong class="text-white">Authentication</strong> 並同時啟用「Google 登入」與「匿名登入 (Anonymous)」。</li>
+        <li>開啟 <strong class="text-white">Realtime Database</strong>（建議選亞太區 <code class="text-amber-300">asia-southeast1</code>），並將專案根目錄的 <code class="text-amber-300">database.rules.json</code> 貼入「規則 (Rules)」發佈。</li>
+        <li>複製 Firebase Web App 設定貼入 <code class="text-amber-300">js/firebase-config.js</code>，並記得在 Firebase Auth「已授權的網域」加入你的 <code class="text-amber-300">帳號.github.io</code>。</li>
+      </ol>
+    </section>
+
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import { getDatabase, ref, set, get } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+    import { firebaseConfig, isFirebaseConfigured } from "./js/firebase-config.js";
+    import { PRESET_ITEMS, DEFAULT_QUESTIONS } from "./js/presets.js";
+
+    // 狀態管理
+    let items = JSON.parse(localStorage.getItem("zz_draft_items")) || structuredClone(PRESET_ITEMS);
+    let questions = JSON.parse(localStorage.getItem("zz_draft_questions")) || structuredClone(DEFAULT_QUESTIONS);
+    let savedTitle = localStorage.getItem("zz_draft_title");
+    if (savedTitle) document.getElementById("eventTitle").value = savedTitle;
+
+    let app = null, auth = null, db = null, currentUser = null;
+    const configured = isFirebaseConfigured();
+
+    if (!configured) {
+      document.getElementById("firebaseWarning").classList.remove("hidden");
+    } else {
+      app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getDatabase(app);
+
+      onAuthStateChanged(auth, async (user) => {
+        currentUser = user;
+        renderAuthUI();
+        if (user) {
+          document.getElementById("btnLoadCloud").classList.remove("hidden");
+        } else {
+          document.getElementById("btnLoadCloud").classList.add("hidden");
+        }
+      });
+    }
+
+    function renderAuthUI() {
+      const authArea = document.getElementById("authArea");
+      if (currentUser) {
+        authArea.innerHTML = `
+          <div class="flex items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl">
+            <img src="${currentUser.photoURL || ''}" class="w-6 h-6 rounded-full bg-amber-200" alt="" />
+            <span class="text-xs font-bold text-amber-950 max-w-[100px] truncate">${escapeHtml(currentUser.displayName || '主辦人')}</span>
+            <button id="btnLogout" class="text-xs text-gray-500 hover:text-rose-600 font-bold ml-1">登出</button>
+          </div>
+        `;
+        document.getElementById("btnLogout").onclick = () => signOut(auth);
+      } else {
+        authArea.innerHTML = `
+          <button id="btnGoogleLogin" class="flex items-center gap-2 bg-gray-900 hover:bg-gray-800 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl shadow-sm transition">
+            <span>G</span>
+            <span>主辦方 Google 登入</span>
+          </button>
+        `;
+        document.getElementById("btnGoogleLogin").onclick = handleGoogleLogin;
+      }
+    }
+
+    async function handleGoogleLogin() {
+      if (!configured) {
+        alert("請先在 js/firebase-config.js 填入你的 Firebase 設定檔！");
+        return;
+      }
+      try {
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(auth, provider);
+        showStatus("✅ Google 登入成功！可隨時儲存或載入雲端備課資料。");
+      } catch (err) {
+        alert("登入失敗：" + err.message);
+      }
+    }
+
+    document.getElementById("btnGoogleLogin").onclick = handleGoogleLogin;
+
+    function saveLocalDraft() {
+      localStorage.setItem("zz_draft_title", document.getElementById("eventTitle").value.trim());
+      localStorage.setItem("zz_draft_items", JSON.stringify(items));
+      localStorage.setItem("zz_draft_questions", JSON.stringify(questions));
+    }
+
+    function showStatus(msg, isError = false) {
+      const el = document.getElementById("saveStatus");
+      el.textContent = msg;
+      el.className = `text-xs mt-2 font-bold ${isError ? "text-rose-600" : "text-emerald-700"}`;
+    }
+
+    // 渲染抓周物品
+    function renderItems() {
+      const grid = document.getElementById("itemsGrid");
+      const selectedCount = items.filter(i => i.checked).length;
+      document.getElementById("selectedItemCount").textContent = `已選 ${selectedCount} 項`;
+
+      grid.innerHTML = items.map((item, idx) => `
+        <div data-idx="${idx}" class="item-card cursor-pointer rounded-2xl p-3.5 border-2 transition select-none flex flex-col justify-between ${
+          item.checked
+            ? "border-amber-500 bg-amber-50/70 shadow-sm"
+            : "border-gray-200 bg-gray-50/50 opacity-65 hover:opacity-100"
+        }">
+          <div class="flex items-start justify-between gap-2">
+            <span class="text-3xl">${escapeHtml(item.icon)}</span>
+            <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
+              <select data-odds-idx="${idx}" class="odds-select text-xs font-bold bg-white border border-amber-200 rounded-lg px-1.5 py-0.5 text-amber-900">
+                <option value="1.5" ${Number(item.odds) === 1.5 ? "selected" : ""}>1.5x</option>
+                <option value="2" ${Number(item.odds) === 2 ? "selected" : ""}>2.0x</option>
+                <option value="2.5" ${Number(item.odds) === 2.5 ? "selected" : ""}>2.5x</option>
+                <option value="3" ${Number(item.odds) === 3 ? "selected" : ""}>3.0x</option>
+              </select>
+              <input type="checkbox" ${item.checked ? "checked" : ""} class="w-4 h-4 accent-amber-600 pointer-events-none" />
+            </div>
+          </div>
+          <div class="mt-2">
+            <div class="font-black text-gray-900 text-sm sm:text-base">${escapeHtml(item.name)}</div>
+            <div class="text-[11px] text-gray-500 truncate">${escapeHtml(item.desc || "自訂抓周道具")}</div>
+          </div>
+        </div>
+      `).join("");
+
+      grid.querySelectorAll(".item-card").forEach(card => {
+        card.onclick = () => {
+          const i = Number(card.dataset.idx);
+          items[i].checked = !items[i].checked;
+          saveLocalDraft();
+          renderItems();
+        };
+      });
+
+      grid.querySelectorAll(".odds-select").forEach(sel => {
+        sel.onchange = (e) => {
+          const i = Number(sel.dataset.oddsIdx);
+          items[i].odds = parseFloat(e.target.value);
+          saveLocalDraft();
+        };
+      });
+    }
+
+    document.getElementById("btnPreset8").onclick = () => {
+      items.forEach((it, idx) => it.checked = idx < 8);
+      saveLocalDraft();
+      renderItems();
+    };
+    document.getElementById("btnSelectAllItems").onclick = () => {
+      items.forEach(it => it.checked = true);
+      saveLocalDraft();
+      renderItems();
+    };
+    document.getElementById("btnClearItems").onclick = () => {
+      items.forEach(it => it.checked = false);
+      saveLocalDraft();
+      renderItems();
+    };
+
+    document.getElementById("btnAddCustomItem").onclick = () => {
+      const icon = document.getElementById("customItemIcon").value.trim() || "🎁";
+      const name = document.getElementById("customItemName").value.trim();
+      const desc = document.getElementById("customItemDesc").value.trim();
+      const odds = parseFloat(document.getElementById("customItemOdds").value) || 2.0;
+
+      if (!name) {
+        alert("請輸入自訂抓周物品名稱！");
+        return;
+      }
+      items.push({
+        id: "custom_" + Date.now(),
+        name,
+        icon,
+        desc: desc || "特別準備道具",
+        odds,
+        checked: true
+      });
+      document.getElementById("customItemName").value = "";
+      document.getElementById("customItemDesc").value = "";
+      saveLocalDraft();
+      renderItems();
+    };
+
+    // 渲染問答題庫
+    function renderQuestions() {
+      const list = document.getElementById("questionsList");
+      document.getElementById("questionCountBadge").textContent = `共 ${questions.length} 題`;
+
+      const labels = ["A", "B", "C", "D"];
+      const badgeColors = ["bg-rose-100 text-rose-800", "bg-sky-100 text-sky-800", "bg-amber-100 text-amber-800", "bg-emerald-100 text-emerald-800"];
+
+      list.innerHTML = questions.map((qItem, qIdx) => `
+        <div class="rounded-2xl border border-gray-200 p-4 bg-gray-50/50 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-1 min-w-[240px]">
+              <span class="w-7 h-7 rounded-lg bg-gray-900 text-white text-xs font-black flex items-center justify-center shrink-0">Q${qIdx + 1}</span>
+              <input data-q="${qIdx}" type="text" value="${escapeHtml(qItem.q)}"
+                class="q-title-input w-full bg-white border border-gray-200 rounded-xl px-3 py-1.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-400"
+                placeholder="輸入題目內容..." />
+            </div>
+            <div class="flex items-center gap-2">
+              <select data-q="${qIdx}" class="q-time-select bg-white border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs font-bold">
+                <option value="10" ${Number(qItem.timeLimit) === 10 ? "selected" : ""}>10 秒</option>
+                <option value="15" ${Number(qItem.timeLimit) === 15 ? "selected" : ""}>15 秒</option>
+                <option value="20" ${Number(qItem.timeLimit) === 20 ? "selected" : ""}>20 秒</option>
+                <option value="30" ${Number(qItem.timeLimit) === 30 ? "selected" : ""}>30 秒</option>
+              </select>
+              <button data-del-q="${qIdx}" class="text-xs text-rose-600 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg font-bold">刪除</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${[0, 1, 2, 3].map(optIdx => `
+              <div class="flex items-center gap-2 bg-white border ${Number(qItem.answer) === optIdx ? "border-emerald-500 ring-1 ring-emerald-400" : "border-gray-200"} rounded-xl px-3 py-1.5">
+                <span class="text-xs font-black px-2 py-0.5 rounded ${badgeColors[optIdx]}">${labels[optIdx]}</span>
+                <input data-q="${qIdx}" data-opt="${optIdx}" type="text" value="${escapeHtml(qItem.options[optIdx] || "")}"
+                  class="q-opt-input flex-1 text-sm focus:outline-none" placeholder="選項 ${labels[optIdx]}" />
+                <label class="flex items-center gap-1 cursor-pointer text-xs font-bold ${Number(qItem.answer) === optIdx ? "text-emerald-700" : "text-gray-400"}">
+                  <input type="radio" name="ans_${qIdx}" value="${optIdx}" ${Number(qItem.answer) === optIdx ? "checked" : ""}
+                    data-q="${qIdx}" class="q-ans-radio accent-emerald-600" />
+                  <span>正解</span>
+                </label>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `).join("");
+
+      list.querySelectorAll(".q-title-input").forEach(inp => {
+        inp.oninput = () => {
+          questions[Number(inp.dataset.q)].q = inp.value;
+          saveLocalDraft();
+        };
+      });
+      list.querySelectorAll(".q-time-select").forEach(sel => {
+        sel.onchange = () => {
+          questions[Number(sel.dataset.q)].timeLimit = Number(sel.value);
+          saveLocalDraft();
+        };
+      });
+      list.querySelectorAll(".q-opt-input").forEach(inp => {
+        inp.oninput = () => {
+          questions[Number(inp.dataset.q)].options[Number(inp.dataset.opt)] = inp.value;
+          saveLocalDraft();
+        };
+      });
+      list.querySelectorAll(".q-ans-radio").forEach(rad => {
+        rad.onchange = () => {
+          questions[Number(rad.dataset.q)].answer = Number(rad.value);
+          saveLocalDraft();
+          renderQuestions();
+        };
+      });
+      list.querySelectorAll("[data-del-q]").forEach(btn => {
+        btn.onclick = () => {
+          if (questions.length <= 1) {
+            alert("至少需保留 1 題問答題目！");
+            return;
+          }
+          questions.splice(Number(btn.dataset.delQ), 1);
+          saveLocalDraft();
+          renderQuestions();
+        };
+      });
+    }
+
+    document.getElementById("btnAddQuestion").onclick = () => {
+      questions.push({
+        q: "",
+        options: ["", "", "", ""],
+        answer: 0,
+        timeLimit: 15
+      });
+      saveLocalDraft();
+      renderQuestions();
+    };
+
+    // 解析 CSV 文字 (支援引號內逗號與 UTF-8 BOM)
+    function parseCSV(text) {
+      const cleanText = text.replace(/^﻿/, "");
+      const rows = [];
+      let row = [];
+      let cell = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < cleanText.length; i++) {
+        const ch = cleanText[i];
+        const next = cleanText[i + 1];
+
+        if (ch === '"') {
+          if (inQuotes && next === '"') {
+            cell += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === "," && !inQuotes) {
+          row.push(cell.trim());
+          cell = "";
+        } else if ((ch === "
+" || (ch === "" && next === "
+")) && !inQuotes) {
+          if (ch === "") i++;
+          row.push(cell.trim());
+          if (row.some(c => c !== "")) rows.push(row);
+          row = [];
+          cell = "";
+        } else {
+          cell += ch;
+        }
+      }
+      if (cell.length > 0 || row.length > 0) {
+        row.push(cell.trim());
+        if (row.some(c => c !== "")) rows.push(row);
+      }
+      return rows;
+    }
+
+    function applyImportedRows(rows) {
+      if (rows.length < 2) {
+        throw new Error("表格內容不足，請確認包含標題列與至少一列題目。");
+      }
+      const ansMap = { "A": 0, "B": 1, "C": 2, "D": 3, "1": 0, "2": 1, "3": 2, "4": 3 };
+      const parsed = [];
+
+      // 略過第 0 列標題列
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i];
+        if (!r[0]) continue;
+        const ansRaw = (r[5] || "A").toUpperCase().trim();
+        const ansIdx = ansMap[ansRaw] !== undefined ? ansMap[ansRaw] : 0;
+        const timeSec = parseInt(r[6], 10);
+        parsed.push({
+          q: r[0],
+          options: [r[1] || "選項A", r[2] || "選項B", r[3] || "選項C", r[4] || "選項D"],
+          answer: ansIdx,
+          timeLimit: [10, 15, 20, 30].includes(timeSec) ? timeSec : 15
+        });
+      }
+
+      if (parsed.length === 0) {
+        throw new Error("未偵測到有效題目，請檢查欄位格式是否正確。");
+      }
+
+      const mode = document.getElementById("importMode").value;
+      if (mode === "replace") {
+        questions = parsed;
+      } else {
+        questions = questions.concat(parsed);
+      }
+      saveLocalDraft();
+      renderQuestions();
+      return parsed.length;
+    }
+
+    function showImportFeedback(msg, isError = false) {
+      const fb = document.getElementById("importFeedback");
+      fb.textContent = msg;
+      fb.classList.remove("hidden", "text-emerald-700", "text-rose-600");
+      fb.classList.add(isError ? "text-rose-600" : "text-emerald-700");
+    }
+
+    // 線上 Google 試算表讀取匯入
+    document.getElementById("btnImportSheet").onclick = async () => {
+      const rawUrl = document.getElementById("googleSheetUrl").value.trim();
+      if (!rawUrl) {
+        showImportFeedback("⚠️ 請先貼上 Google 試算表網址！", true);
+        return;
+      }
+
+      let fetchUrl = rawUrl;
+      const idMatch = rawUrl.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      if (idMatch) {
+        const sheetId = idMatch[1];
+        const gidMatch = rawUrl.match(/[#&?]gid=([0-9]+)/);
+        const gidParam = gidMatch ? `&gid=${gidMatch[1]}` : "";
+        fetchUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv${gidParam}`;
+      }
+
+      try {
+        showImportFeedback("⏳ 正在讀取線上試算表資料...");
+        const res = await fetch(fetchUrl);
+        if (!res.ok) throw new Error(`HTTP ${res.status}，請確認試算表權限已設為「知道連結的任何人均可檢視」`);
+        const csvText = await res.text();
+        if (csvText.trim().startsWith("<!DOCTYPE html>")) {
+          throw new Error("無法直接讀取，請確認 Google 試算表已開啟「知道連結的任何人均可檢視」公開權限！");
+        }
+        const rows = parseCSV(csvText);
+        const count = applyImportedRows(rows);
+        showImportFeedback(`✅ 成功從線上試算表匯入 ${count} 題問答！`);
+      } catch (err) {
+        showImportFeedback("❌ 匯入失敗：" + err.message, true);
+      }
+    };
+
+    // 本機 CSV 檔案上傳匯入
+    document.getElementById("csvFileInput").onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        try {
+          const rows = parseCSV(evt.target.result);
+          const count = applyImportedRows(rows);
+          showImportFeedback(`✅ 成功從 CSV 檔案匯入 ${count} 題問答！`);
+        } catch (err) {
+          showImportFeedback("❌ CSV 解析失敗：" + err.message, true);
+        }
+      };
+      reader.readAsText(file, "UTF-8");
+      e.target.value = "";
+    };
+
+    // 儲存到雲端 (Firebase users/{uid}/defaultEvent)
+    document.getElementById("btnSaveCloud").onclick = async () => {
+      saveLocalDraft();
+      if (!configured || !currentUser) {
+        showStatus("✅ 已儲存至本機瀏覽器草稿！（若要跨裝置同步請先設定 Firebase 並登入 Google）");
+        return;
+      }
+      try {
+        await set(ref(db, `users/${currentUser.uid}/defaultEvent`), {
+          title: document.getElementById("eventTitle").value.trim(),
+          items,
+          questions,
+          updatedAt: Date.now()
+        });
+        showStatus("☁️ 已成功儲存至你的 Google 雲端帳號！");
+      } catch (err) {
+        showStatus("❌ 雲端儲存失敗：" + err.message, true);
+      }
+    };
+
+    // 從雲端載入
+    document.getElementById("btnLoadCloud").onclick = async () => {
+      if (!configured || !currentUser) return;
+      try {
+        const snap = await get(ref(db, `users/${currentUser.uid}/defaultEvent`));
+        if (!snap.exists()) {
+          showStatus("⚠️ 雲端尚無儲存紀錄，請先點擊「儲存設定」。", true);
+          return;
+        }
+        const data = snap.val();
+        if (data.title) document.getElementById("eventTitle").value = data.title;
+        if (data.items) items = data.items;
+        if (data.questions) questions = data.questions;
+        saveLocalDraft();
+        renderItems();
+        renderQuestions();
+        showStatus("☁️ 已載入雲端備課資料！");
+      } catch (err) {
+        showStatus("❌ 載入失敗：" + err.message, true);
+      }
+    };
+
+    // 建立房間並跳轉大螢幕主控端
+    document.getElementById("btnLaunchRoom").onclick = async () => {
+      saveLocalDraft();
+      const activeItems = items.filter(i => i.checked);
+      if (activeItems.length < 2) {
+        alert("請至少勾選 2 項抓周物品！");
+        return;
+      }
+      const validQuestions = questions.filter(q => q.q.trim() !== "");
+      if (validQuestions.length === 0) {
+        alert("請至少設定 1 題問答題目！");
+        return;
+      }
+
+      if (!configured) {
+        alert("請先在 js/firebase-config.js 填入 Firebase 設定，才能建立即時多人房間！");
+        return;
+      }
+
+      if (!currentUser) {
+        await handleGoogleLogin();
+        if (!currentUser) return;
+      }
+
+      // 產生 6 碼大寫房號（排除易混淆字元 I, O, 0, 1）
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let roomId = "";
+      for (let i = 0; i < 6; i++) roomId += chars[Math.floor(Math.random() * chars.length)];
+
+      const publicQuestions = validQuestions.map(q => ({
+        q: q.q,
+        options: q.options,
+        timeLimit: q.timeLimit || 15
+      }));
+      const secretAnswers = {};
+      validQuestions.forEach((q, idx) => {
+        secretAnswers[idx] = Number(q.answer);
+      });
+
+      try {
+        showStatus("⏳ 正在建立活動房間...");
+        await set(ref(db, `rooms/${roomId}`), {
+          meta: {
+            hostUid: currentUser.uid,
+            title: document.getElementById("eventTitle").value.trim() || "週歲抓周互動派對",
+            phase: "lobby",
+            qIndex: 0,
+            qStartTime: 0,
+            totalQuestions: publicQuestions.length,
+            winningItems: []
+          },
+          items: activeItems,
+          publicQuestions,
+          secretAnswers
+        });
+        window.location.href = `./host.html?room=${roomId}`;
+      } catch (err) {
+        showStatus("❌ 建立房間失敗：" + err.message, true);
+      }
+    };
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    renderItems();
+    renderQuestions();
+  </script>
+</body>
+</html>
