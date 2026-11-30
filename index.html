@@ -148,7 +148,7 @@
       <div class="bg-sky-50/70 rounded-2xl p-4 border border-sky-200/80 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="text-xs font-black text-sky-900">📊 從線上 Google 試算表 (Google Sheets) 匯入題庫</span>
-          <span class="text-[11px] text-sky-700">試算表權限請設為「知道連結的任何人均可檢視」，欄位：<code class="bg-white px-1 rounded">題目, 選項A, 選項B, 選項C, 選項D, 正解(A/B/C/D), 秒數</code></span>
+          <span class="text-[11px] text-sky-700">試算表權限請設為「知道連結的任何人均可檢視」，欄位：<code class="bg-white px-1 rounded">題目, 選項A, 選項B, 選項C, 選項D, 正解(A-F), 秒數</code>（是非題將 C、D 留空；6選1可加選項E、F欄）</span>
         </div>
         <div class="flex flex-col sm:flex-row gap-2">
           <input id="googleSheetUrl" type="url"
@@ -357,50 +357,91 @@
       renderItems();
     };
 
-    // 渲染問答題庫
+    // 渲染問答題庫（支援 2～6 個選項：是非題至六選一）
     function renderQuestions() {
       const list = document.getElementById("questionsList");
       document.getElementById("questionCountBadge").textContent = `共 ${questions.length} 題`;
 
-      const labels = ["A", "B", "C", "D"];
-      const badgeColors = ["bg-rose-100 text-rose-800", "bg-sky-100 text-sky-800", "bg-amber-100 text-amber-800", "bg-emerald-100 text-emerald-800"];
+      const labels = ["A", "B", "C", "D", "E", "F"];
+      const badgeColors = [
+        "bg-rose-100 text-rose-800",
+        "bg-sky-100 text-sky-800",
+        "bg-amber-100 text-amber-800",
+        "bg-emerald-100 text-emerald-800",
+        "bg-purple-100 text-purple-800",
+        "bg-teal-100 text-teal-800"
+      ];
 
-      list.innerHTML = questions.map((qItem, qIdx) => `
-        <div class="rounded-2xl border border-gray-200 p-4 bg-gray-50/50 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2 flex-1 min-w-[240px]">
-              <span class="w-7 h-7 rounded-lg bg-gray-900 text-white text-xs font-black flex items-center justify-center shrink-0">Q${qIdx + 1}</span>
-              <input data-q="${qIdx}" type="text" value="${escapeHtml(qItem.q)}"
-                class="q-title-input w-full bg-white border border-gray-200 rounded-xl px-3 py-1.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-400"
-                placeholder="輸入題目內容..." />
-            </div>
-            <div class="flex items-center gap-2">
-              <select data-q="${qIdx}" class="q-time-select bg-white border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs font-bold">
-                <option value="10" ${Number(qItem.timeLimit) === 10 ? "selected" : ""}>10 秒</option>
-                <option value="15" ${Number(qItem.timeLimit) === 15 ? "selected" : ""}>15 秒</option>
-                <option value="20" ${Number(qItem.timeLimit) === 20 ? "selected" : ""}>20 秒</option>
-                <option value="30" ${Number(qItem.timeLimit) === 30 ? "selected" : ""}>30 秒</option>
-              </select>
-              <button data-del-q="${qIdx}" class="text-xs text-rose-600 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg font-bold">刪除</button>
-            </div>
-          </div>
+      list.innerHTML = questions.map((qItem, qIdx) => {
+        if (!Array.isArray(qItem.options) || qItem.options.length < 2) {
+          qItem.options = ["⭕ 是 (O)", "❌ 否 (X)"];
+        }
+        if (qItem.options.length > 6) {
+          qItem.options = qItem.options.slice(0, 6);
+        }
+        if (Number(qItem.answer) >= qItem.options.length) {
+          qItem.answer = 0;
+        }
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            ${[0, 1, 2, 3].map(optIdx => `
-              <div class="flex items-center gap-2 bg-white border ${Number(qItem.answer) === optIdx ? "border-emerald-500 ring-1 ring-emerald-400" : "border-gray-200"} rounded-xl px-3 py-1.5">
-                <span class="text-xs font-black px-2 py-0.5 rounded ${badgeColors[optIdx]}">${labels[optIdx]}</span>
-                <input data-q="${qIdx}" data-opt="${optIdx}" type="text" value="${escapeHtml(qItem.options[optIdx] || "")}"
-                  class="q-opt-input flex-1 text-sm focus:outline-none" placeholder="選項 ${labels[optIdx]}" />
-                <label class="flex items-center gap-1 cursor-pointer text-xs font-bold ${Number(qItem.answer) === optIdx ? "text-emerald-700" : "text-gray-400"}">
-                  <input type="radio" name="ans_${qIdx}" value="${optIdx}" ${Number(qItem.answer) === optIdx ? "checked" : ""}
-                    data-q="${qIdx}" class="q-ans-radio accent-emerald-600" />
-                  <span>正解</span>
-                </label>
+        const optCount = qItem.options.length;
+        const typeLabel = optCount === 2 ? "2 選 1（是非題）" : `${optCount} 選 1`;
+        const gridColsClass = optCount >= 5 ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" : "grid-cols-1 sm:grid-cols-2";
+
+        return `
+          <div class="rounded-2xl border border-gray-200 p-4 bg-gray-50/50 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 flex-1 min-w-[240px]">
+                <span class="w-7 h-7 rounded-lg bg-gray-900 text-white text-xs font-black flex items-center justify-center shrink-0">Q${qIdx + 1}</span>
+                <input data-q="${qIdx}" type="text" value="${escapeHtml(qItem.q)}"
+                  class="q-title-input w-full bg-white border border-gray-200 rounded-xl px-3 py-1.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  placeholder="輸入題目內容..." />
               </div>
-            `).join("")}
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] font-bold px-2 py-1 rounded-lg bg-amber-100 text-amber-900">${typeLabel}</span>
+                <button type="button" data-tf-q="${qIdx}" class="text-xs bg-white border border-gray-200 hover:bg-amber-50 text-gray-700 px-2.5 py-1.5 rounded-lg font-bold" title="快速切換為圈叉是非題">
+                  ⭕❌ 設為是非題
+                </button>
+                <select data-q="${qIdx}" class="q-time-select bg-white border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs font-bold">
+                  <option value="10" ${Number(qItem.timeLimit) === 10 ? "selected" : ""}>10 秒</option>
+                  <option value="15" ${Number(qItem.timeLimit) === 15 ? "selected" : ""}>15 秒</option>
+                  <option value="20" ${Number(qItem.timeLimit) === 20 ? "selected" : ""}>20 秒</option>
+                  <option value="30" ${Number(qItem.timeLimit) === 30 ? "selected" : ""}>30 秒</option>
+                </select>
+                <button type="button" data-del-q="${qIdx}" class="text-xs text-rose-600 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg font-bold">刪除題目</button>
+              </div>
+            </div>
+
+            <div class="grid ${gridColsClass} gap-2.5">
+              ${qItem.options.map((optVal, optIdx) => `
+                <div class="flex items-center gap-2 bg-white border ${Number(qItem.answer) === optIdx ? "border-emerald-500 ring-1 ring-emerald-400" : "border-gray-200"} rounded-xl px-3 py-1.5">
+                  <span class="text-xs font-black px-2 py-0.5 rounded shrink-0 ${badgeColors[optIdx]}">${labels[optIdx]}</span>
+                  <input data-q="${qIdx}" data-opt="${optIdx}" type="text" value="${escapeHtml(optVal || "")}"
+                    class="q-opt-input flex-1 min-w-0 text-sm focus:outline-none" placeholder="選項 ${labels[optIdx]}" />
+                  <label class="flex items-center gap-1 cursor-pointer text-xs font-bold shrink-0 ${Number(qItem.answer) === optIdx ? "text-emerald-700" : "text-gray-400"}">
+                    <input type="radio" name="ans_${qIdx}" value="${optIdx}" ${Number(qItem.answer) === optIdx ? "checked" : ""}
+                      data-q="${qIdx}" class="q-ans-radio accent-emerald-600" />
+                    <span>正解</span>
+                  </label>
+                  ${optCount > 2 ? `
+                    <button type="button" data-del-opt-q="${qIdx}" data-del-opt-idx="${optIdx}"
+                      class="text-gray-400 hover:text-rose-600 text-xs font-black px-1 shrink-0" title="刪除此選項">✕</button>
+                  ` : ""}
+                </div>
+              `).join("")}
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-[11px] text-gray-400">最少 2 個選項（是非題）、最多 6 個選項</span>
+              ${optCount < 6 ? `
+                <button type="button" data-add-opt-q="${qIdx}"
+                  class="text-xs font-bold text-sky-700 hover:text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-200 px-3 py-1 rounded-lg transition">
+                  ＋ 新增選項 (${optCount}/6)
+                </button>
+              ` : `<span class="text-xs font-bold text-gray-400">已達上限 6 個選項</span>`}
+            </div>
           </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
 
       list.querySelectorAll(".q-title-input").forEach(inp => {
         inp.oninput = () => {
@@ -423,6 +464,41 @@
       list.querySelectorAll(".q-ans-radio").forEach(rad => {
         rad.onchange = () => {
           questions[Number(rad.dataset.q)].answer = Number(rad.value);
+          saveLocalDraft();
+          renderQuestions();
+        };
+      });
+      list.querySelectorAll("[data-tf-q]").forEach(btn => {
+        btn.onclick = () => {
+          const qIdx = Number(btn.dataset.tfQ);
+          questions[qIdx].options = ["⭕ 是 (O)", "❌ 否 (X)"];
+          questions[qIdx].answer = 0;
+          saveLocalDraft();
+          renderQuestions();
+        };
+      });
+      list.querySelectorAll("[data-add-opt-q]").forEach(btn => {
+        btn.onclick = () => {
+          const qIdx = Number(btn.dataset.addOptQ);
+          if (questions[qIdx].options.length < 6) {
+            questions[qIdx].options.push("");
+            saveLocalDraft();
+            renderQuestions();
+          }
+        };
+      });
+      list.querySelectorAll("[data-del-opt-q]").forEach(btn => {
+        btn.onclick = () => {
+          const qIdx = Number(btn.dataset.delOptQ);
+          const optIdx = Number(btn.dataset.delOptIdx);
+          const qObj = questions[qIdx];
+          if (qObj.options.length <= 2) return;
+          qObj.options.splice(optIdx, 1);
+          if (Number(qObj.answer) === optIdx) {
+            qObj.answer = 0;
+          } else if (Number(qObj.answer) > optIdx) {
+            qObj.answer = Number(qObj.answer) - 1;
+          }
           saveLocalDraft();
           renderQuestions();
         };
@@ -494,19 +570,46 @@
       if (rows.length < 2) {
         throw new Error("表格內容不足，請確認包含標題列與至少一列題目。");
       }
-      const ansMap = { "A": 0, "B": 1, "C": 2, "D": 3, "1": 0, "2": 1, "3": 2, "4": 3 };
+      const ansMap = {
+        "A": 0, "B": 1, "C": 2, "D": 3, "E": 4, "F": 5,
+        "1": 0, "2": 1, "3": 2, "4": 3, "5": 4, "6": 5
+      };
+      const header = rows[0].map(h => (h || "").toUpperCase());
+      const hasSixCols = header.some(h => h.includes("E") || h.includes("選項5")) || rows[0].length >= 8;
       const parsed = [];
 
       // 略過第 0 列標題列
       for (let i = 1; i < rows.length; i++) {
         const r = rows[i];
         if (!r[0]) continue;
-        const ansRaw = (r[5] || "A").toUpperCase().trim();
-        const ansIdx = ansMap[ansRaw] !== undefined ? ansMap[ansRaw] : 0;
-        const timeSec = parseInt(r[6], 10);
+
+        let rawOpts = [];
+        let ansRaw = "A";
+        let timeRaw = "15";
+
+        if (hasSixCols || r.length >= 8) {
+          rawOpts = [r[1] || "", r[2] || "", r[3] || "", r[4] || "", r[5] || "", r[6] || ""];
+          ansRaw = (r[7] || "A").toUpperCase().trim();
+          timeRaw = r[8];
+        } else {
+          rawOpts = [r[1] || "", r[2] || "", r[3] || "", r[4] || ""];
+          ansRaw = (r[5] || "A").toUpperCase().trim();
+          timeRaw = r[6];
+        }
+
+        // 移除後方空白選項（保留至少 2 個選項，支援是非題只填 A、B 兩欄）
+        while (rawOpts.length > 2 && rawOpts[rawOpts.length - 1].trim() === "") {
+          rawOpts.pop();
+        }
+        const cleanOpts = rawOpts.map((opt, idx) => opt.trim() || `選項${["A", "B", "C", "D", "E", "F"][idx]}`);
+
+        let ansIdx = ansMap[ansRaw] !== undefined ? ansMap[ansRaw] : 0;
+        if (ansIdx >= cleanOpts.length) ansIdx = 0;
+
+        const timeSec = parseInt(timeRaw, 10);
         parsed.push({
           q: r[0],
-          options: [r[1] || "選項A", r[2] || "選項B", r[3] || "選項C", r[4] || "選項D"],
+          options: cleanOpts,
           answer: ansIdx,
           timeLimit: [10, 15, 20, 30].includes(timeSec) ? timeSec : 15
         });
@@ -656,14 +759,20 @@
       let roomId = "";
       for (let i = 0; i < 6; i++) roomId += chars[Math.floor(Math.random() * chars.length)];
 
-      const publicQuestions = validQuestions.map(q => ({
-        q: q.q,
-        options: q.options,
-        timeLimit: q.timeLimit || 15
-      }));
+      const labels = ["A", "B", "C", "D", "E", "F"];
+      const publicQuestions = validQuestions.map(q => {
+        const cleanOpts = (q.options || ["是", "否"]).slice(0, 6).map((opt, i) => (opt || "").trim() || `選項 ${labels[i]}`);
+        return {
+          q: q.q,
+          options: cleanOpts,
+          timeLimit: q.timeLimit || 15
+        };
+      });
       const secretAnswers = {};
       validQuestions.forEach((q, idx) => {
-        secretAnswers[idx] = Number(q.answer);
+        const maxLen = publicQuestions[idx].options.length;
+        const ans = Number(q.answer) || 0;
+        secretAnswers[idx] = ans >= 0 && ans < maxLen ? ans : 0;
       });
 
       try {
