@@ -453,7 +453,7 @@
 
     // 解析 CSV 文字 (支援引號內逗號與 UTF-8 BOM)
     function parseCSV(text) {
-      const cleanText = text.replace(/^﻿/, "");
+      const cleanText = text.replace(/^\uFEFF/, "");
       const rows = [];
       let row = [];
       let cell = "";
@@ -473,10 +473,8 @@
         } else if (ch === "," && !inQuotes) {
           row.push(cell.trim());
           cell = "";
-        } else if ((ch === "
-" || (ch === "" && next === "
-")) && !inQuotes) {
-          if (ch === "") i++;
+        } else if ((ch === "\n" || (ch === "\r" && next === "\n")) && !inQuotes) {
+          if (ch === "\r") i++;
           row.push(cell.trim());
           if (row.some(c => c !== "")) rows.push(row);
           row = [];
