@@ -238,8 +238,9 @@
         if (lastRenderedKey !== stateKey) {
           lastRenderedKey = stateKey;
           clearTimer();
-          const colors = ["kahoot-red", "kahoot-blue", "kahoot-yellow", "kahoot-green"];
-          const shapes = ["▲", "◆", "●", "■"];
+          const colors = ["kahoot-red", "kahoot-blue", "kahoot-yellow", "kahoot-green", "kahoot-purple", "kahoot-teal"];
+          const shapes = ["▲", "◆", "●", "■", "★", "✚"];
+          const optGridClass = qObj.options.length >= 5 ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" : "grid-cols-1 sm:grid-cols-2";
 
           stage.innerHTML = `
             <div class="space-y-6 animate-pop">
@@ -264,10 +265,10 @@
                 <h2 class="text-2xl sm:text-4xl font-black text-gray-900 leading-snug">${escapeHtml(qObj.q)}</h2>
               </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="grid ${optGridClass} gap-4">
                 ${qObj.options.map((opt, i) => `
-                  <div class="${colors[i]} text-white rounded-2xl p-6 flex items-center gap-4 shadow-md">
-                    <span class="text-3xl opacity-90">${shapes[i]}</span>
+                  <div class="${colors[i % colors.length]} text-white rounded-2xl p-6 flex items-center gap-4 shadow-md">
+                    <span class="text-3xl opacity-90">${shapes[i % shapes.length]}</span>
                     <span class="text-xl sm:text-2xl font-black">${escapeHtml(opt)}</span>
                   </div>
                 `).join("")}
@@ -306,15 +307,17 @@
           lastRenderedKey = stateKey;
           playFanfare();
           const qObj = roomData.publicQuestions[qIndex];
+          const optCount = qObj.options.length;
           const correctIdx = Number(secretAnswers[qIndex]);
           const answers = (roomData.answers && roomData.answers[qIndex]) || {};
-          const counts = [0, 0, 0, 0];
+          const counts = new Array(optCount).fill(0);
           Object.values(answers).forEach(a => {
             if (counts[a.choice] !== undefined) counts[a.choice]++;
           });
           const maxCount = Math.max(1, ...counts);
-          const colors = ["bg-rose-500", "bg-sky-500", "bg-amber-500", "bg-emerald-500"];
-          const shapes = ["▲", "◆", "●", "■"];
+          const colors = ["bg-rose-500", "bg-sky-500", "bg-amber-500", "bg-emerald-500", "bg-purple-600", "bg-teal-600"];
+          const shapes = ["▲", "◆", "●", "■", "★", "✚"];
+          const optListGrid = optCount >= 5 ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" : "grid-cols-1 sm:grid-cols-2";
 
           const ranked = Object.entries(players)
             .map(([uid, p]) => ({ uid, ...p }))
@@ -331,26 +334,26 @@
                   <h2 class="text-xl sm:text-2xl font-black text-gray-900 mt-2">${escapeHtml(qObj.q)}</h2>
                 </div>
 
-                <!-- 長條統計圖 -->
-                <div class="grid grid-cols-4 gap-3 items-end h-44 pt-6 px-2 border-b border-gray-200">
-                  ${[0, 1, 2, 3].map(i => {
+                <!-- 長條統計圖（依選項數量動態調整欄數） -->
+                <div class="grid gap-3 items-end h-44 pt-6 px-2 border-b border-gray-200" style="grid-template-columns: repeat(${optCount}, minmax(0, 1fr));">
+                  ${Array.from({ length: optCount }, (_, i) => {
                     const pct = Math.round((counts[i] / maxCount) * 100);
                     const isRight = i === correctIdx;
                     return `
                       <div class="flex flex-col items-center h-full justify-end">
-                        <span class="text-sm font-black mb-1 ${isRight ? "text-emerald-600" : "text-gray-500"}">${counts[i]} 人 ${isRight ? "✔" : ""}</span>
-                        <div class="w-full rounded-t-xl ${colors[i]} ${isRight ? "ring-4 ring-emerald-300" : "opacity-45"} transition-all" style="height: ${Math.max(12, pct)}%"></div>
+                        <span class="text-xs sm:text-sm font-black mb-1 ${isRight ? "text-emerald-600" : "text-gray-500"}">${counts[i]} 人 ${isRight ? "✔" : ""}</span>
+                        <div class="w-full rounded-t-xl ${colors[i % colors.length]} ${isRight ? "ring-4 ring-emerald-300" : "opacity-45"} transition-all" style="height: ${Math.max(12, pct)}%"></div>
                       </div>
                     `;
                   }).join("")}
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div class="grid ${optListGrid} gap-2.5">
                   ${qObj.options.map((opt, i) => {
                     const isRight = i === correctIdx;
                     return `
                       <div class="p-3 rounded-2xl border-2 flex items-center justify-between ${isRight ? "border-emerald-500 bg-emerald-50 font-black text-emerald-950" : "border-gray-100 bg-gray-50 text-gray-400"}">
-                        <span>${shapes[i]} ${escapeHtml(opt)}</span>
+                        <span>${shapes[i % shapes.length]} ${escapeHtml(opt)}</span>
                         ${isRight ? `<span class="text-emerald-600 text-lg">✅</span>` : ""}
                       </div>
                     `;
