@@ -8,30 +8,14 @@
     },
     "rooms": {
       "$roomId": {
-        "meta": {
-          ".read": "auth != null",
-          ".write": "auth != null && (!data.exists() || data.child('hostUid').val() === auth.uid)"
-        },
-        "items": {
-          ".read": "auth != null",
-          ".write": "auth != null && root.child('rooms/' + $roomId + '/meta/hostUid').val() === auth.uid"
-        },
-        "publicQuestions": {
-          ".read": "auth != null",
-          ".write": "auth != null && root.child('rooms/' + $roomId + '/meta/hostUid').val() === auth.uid"
-        },
-        "secretAnswers": {
-          ".read": "auth != null && root.child('rooms/' + $roomId + '/meta/hostUid').val() === auth.uid",
-          ".write": "auth != null && root.child('rooms/' + $roomId + '/meta/hostUid').val() === auth.uid"
-        },
+        ".read": "auth != null",
+        ".write": "auth != null && ((!data.exists() && newData.child('meta/hostUid').val() === auth.uid) || data.child('meta/hostUid').val() === auth.uid)",
         "players": {
-          ".read": "auth != null",
           "$uid": {
-            ".write": "auth != null && (auth.uid === $uid || root.child('rooms/' + $roomId + '/meta/hostUid').val() === auth.uid)"
+            ".write": "auth != null && auth.uid === $uid"
           }
         },
         "answers": {
-          ".read": "auth != null",
           "$qIndex": {
             "$uid": {
               ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('rooms/' + $roomId + '/meta/phase').val() === 'quiz_q'"
@@ -39,18 +23,9 @@
           }
         },
         "bets": {
-          ".read": "auth != null",
           "$uid": {
             ".write": "auth != null && auth.uid === $uid && root.child('rooms/' + $roomId + '/meta/phase').val() === 'bet_open'"
           }
-        },
-        "roundResults": {
-          ".read": "auth != null",
-          ".write": "auth != null && root.child('rooms/' + $roomId + '/meta/hostUid').val() === auth.uid"
-        },
-        "finalResults": {
-          ".read": "auth != null",
-          ".write": "auth != null && root.child('rooms/' + $roomId + '/meta/hostUid').val() === auth.uid"
         }
       }
     }

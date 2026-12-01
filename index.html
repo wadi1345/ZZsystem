@@ -16,7 +16,7 @@
         <span class="text-3xl">👶</span>
         <div>
           <h1 class="font-black text-lg sm:text-xl text-amber-900 tracking-tight">抓周互動派對｜主辦方後台</h1>
-          <p class="text-xs text-amber-700/80">備課編輯・線上試算表匯入・一鍵大螢幕開局</p>
+          <p class="text-xs text-amber-700/80">先押寶預測・後問答搶分・一鍵大螢幕開局</p>
         </div>
       </div>
 
@@ -75,12 +75,16 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-amber-100 pb-4">
         <div>
           <h2 class="text-xl font-black text-gray-900 flex items-center gap-2">
-            <span>🧺</span> 第一步：設定抓周押寶物品
+            <span>🧺</span> 第一步：設定抓周押寶物品（活動第一階段）
             <span id="selectedItemCount" class="text-xs bg-amber-100 text-amber-900 px-2.5 py-1 rounded-full font-bold">已選 8 項</span>
           </h2>
-          <p class="text-sm text-gray-500 mt-0.5">勾選現場準備的抓周道具，也可設定賠率倍數或新增專屬物品。</p>
+          <p class="text-sm text-gray-500 mt-0.5">每位賓客入場預設擁有 1,000 籌碼，可先針對勾選的抓周道具進行押寶預測。</p>
         </div>
-        <div class="flex flex-wrap gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer bg-rose-50 border border-rose-200 text-rose-900 px-3 py-1.5 rounded-lg text-xs font-bold select-none">
+            <input id="hideOddsToggle" type="checkbox" checked class="w-4 h-4 accent-rose-600" />
+            <span>🙈 前台隱藏倍率顯示</span>
+          </label>
           <button id="btnPreset8" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200">經典 8 項</button>
           <button id="btnSelectAllItems" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">全選</button>
           <button id="btnClearItems" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">清空</button>
@@ -123,10 +127,10 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-amber-100 pb-4">
         <div>
           <h2 class="text-xl font-black text-gray-900 flex items-center gap-2">
-            <span>❓</span> 第二步：編輯暖場搶答題庫
+            <span>❓</span> 第二步：編輯問答搶答題庫（活動第二階段）
             <span id="questionCountBadge" class="text-xs bg-sky-100 text-sky-900 px-2.5 py-1 rounded-full font-bold">共 5 題</span>
           </h2>
-          <p class="text-sm text-gray-500 mt-0.5">支援直接貼上公開的 Google 線上試算表網址、上傳 CSV，或直接在下方編輯題目。</p>
+          <p class="text-sm text-gray-500 mt-0.5">押寶結束後接續進行問答搶分，支援 2～6 選項（是非題至六選一）與線上 Google 試算表匯入。</p>
         </div>
         <div class="flex flex-wrap gap-2">
           <a href="./sample_questions.csv" download="抓周問答題庫範本.csv"
@@ -196,6 +200,14 @@
     let questions = JSON.parse(localStorage.getItem("zz_draft_questions")) || structuredClone(DEFAULT_QUESTIONS);
     let savedTitle = localStorage.getItem("zz_draft_title");
     if (savedTitle) document.getElementById("eventTitle").value = savedTitle;
+    const savedHideOdds = localStorage.getItem("zz_draft_hide_odds");
+    const hideOddsEl = document.getElementById("hideOddsToggle");
+    if (savedHideOdds !== null) hideOddsEl.checked = savedHideOdds === "true";
+
+    hideOddsEl.onchange = () => {
+      saveLocalDraft();
+      renderItems();
+    };
 
     let app = null, auth = null, db = null, currentUser = null;
     const configured = isFirebaseConfigured();
@@ -260,6 +272,7 @@
       localStorage.setItem("zz_draft_title", document.getElementById("eventTitle").value.trim());
       localStorage.setItem("zz_draft_items", JSON.stringify(items));
       localStorage.setItem("zz_draft_questions", JSON.stringify(questions));
+      localStorage.setItem("zz_draft_hide_odds", String(hideOddsEl.checked));
     }
 
     function showStatus(msg, isError = false) {
@@ -272,6 +285,7 @@
     function renderItems() {
       const grid = document.getElementById("itemsGrid");
       const selectedCount = items.filter(i => i.checked).length;
+      const hideOdds = hideOddsEl.checked;
       document.getElementById("selectedItemCount").textContent = `已選 ${selectedCount} 項`;
 
       grid.innerHTML = items.map((item, idx) => `
@@ -283,7 +297,7 @@
           <div class="flex items-start justify-between gap-2">
             <span class="text-3xl">${escapeHtml(item.icon)}</span>
             <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
-              <select data-odds-idx="${idx}" class="odds-select text-xs font-bold bg-white border border-amber-200 rounded-lg px-1.5 py-0.5 text-amber-900">
+              <select data-odds-idx="${idx}" class="odds-select text-xs font-bold bg-white border border-amber-200 rounded-lg px-1.5 py-0.5 text-amber-900 ${hideOdds ? "opacity-45" : ""}" title="${hideOdds ? "已設定前台隱藏倍率（後台仍依此計分）" : "設定中獎倍率"}">
                 <option value="1.5" ${Number(item.odds) === 1.5 ? "selected" : ""}>1.5x</option>
                 <option value="2" ${Number(item.odds) === 2 ? "selected" : ""}>2.0x</option>
                 <option value="2.5" ${Number(item.odds) === 2.5 ? "selected" : ""}>2.5x</option>
@@ -529,7 +543,7 @@
 
     // 解析 CSV 文字 (支援引號內逗號與 UTF-8 BOM)
     function parseCSV(text) {
-      const cleanText = text.replace(/^\uFEFF/, "");
+      const cleanText = text.replace(/^﻿/, "");
       const rows = [];
       let row = [];
       let cell = "";
@@ -549,8 +563,12 @@
         } else if (ch === "," && !inQuotes) {
           row.push(cell.trim());
           cell = "";
-        } else if ((ch === "\n" || (ch === "\r" && next === "\n")) && !inQuotes) {
-          if (ch === "\r") i++;
+        } else if ((ch === "
+" || (ch === "
+" && next === "
+")) && !inQuotes) {
+          if (ch === "
+") i++;
           row.push(cell.trim());
           if (row.some(c => c !== "")) rows.push(row);
           row = [];
@@ -578,7 +596,6 @@
       const hasSixCols = header.some(h => h.includes("E") || h.includes("選項5")) || rows[0].length >= 8;
       const parsed = [];
 
-      // 略過第 0 列標題列
       for (let i = 1; i < rows.length; i++) {
         const r = rows[i];
         if (!r[0]) continue;
@@ -597,7 +614,6 @@
           timeRaw = r[6];
         }
 
-        // 移除後方空白選項（保留至少 2 個選項，支援是非題只填 A、B 兩欄）
         while (rawOpts.length > 2 && rawOpts[rawOpts.length - 1].trim() === "") {
           rawOpts.pop();
         }
@@ -688,7 +704,7 @@
       e.target.value = "";
     };
 
-    // 儲存到雲端 (Firebase users/{uid}/defaultEvent)
+    // 儲存到雲端
     document.getElementById("btnSaveCloud").onclick = async () => {
       saveLocalDraft();
       if (!configured || !currentUser) {
@@ -700,6 +716,7 @@
           title: document.getElementById("eventTitle").value.trim(),
           items,
           questions,
+          hideOdds: hideOddsEl.checked,
           updatedAt: Date.now()
         });
         showStatus("☁️ 已成功儲存至你的 Google 雲端帳號！");
@@ -721,6 +738,7 @@
         if (data.title) document.getElementById("eventTitle").value = data.title;
         if (data.items) items = data.items;
         if (data.questions) questions = data.questions;
+        if (typeof data.hideOdds === "boolean") hideOddsEl.checked = data.hideOdds;
         saveLocalDraft();
         renderItems();
         renderQuestions();
@@ -730,7 +748,7 @@
       }
     };
 
-    // 建立房間並跳轉大螢幕主控端
+    // 建立房間並跳轉大螢幕主控端（順序：直接進入押寶階段或大廳，且全程保留 QR Code）
     document.getElementById("btnLaunchRoom").onclick = async () => {
       saveLocalDraft();
       const activeItems = items.filter(i => i.checked);
@@ -754,7 +772,6 @@
         if (!currentUser) return;
       }
 
-      // 產生 6 碼大寫房號（排除易混淆字元 I, O, 0, 1）
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       let roomId = "";
       for (let i = 0; i < 6; i++) roomId += chars[Math.floor(Math.random() * chars.length)];
@@ -781,7 +798,9 @@
           meta: {
             hostUid: currentUser.uid,
             title: document.getElementById("eventTitle").value.trim() || "週歲抓周互動派對",
-            phase: "lobby",
+            phase: "bet_open",
+            hideOdds: hideOddsEl.checked,
+            betsSettled: false,
             qIndex: 0,
             qStartTime: 0,
             totalQuestions: publicQuestions.length,
