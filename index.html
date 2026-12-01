@@ -10,22 +10,22 @@
 <body class="min-h-screen pb-24">
 
   <!-- 頂部導覽列 -->
-  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-amber-100">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5">
-        <span class="text-3xl">👶</span>
+  <header class="sticky top-0 z-30 festive-header">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl festive-banner text-white flex items-center justify-center text-2xl shadow-sm">👶</div>
         <div>
-          <h1 class="font-black text-lg sm:text-xl text-amber-900 tracking-tight">抓周互動派對｜主辦方後台</h1>
-          <p class="text-xs text-amber-700/80">先押寶預測・後問答搶分・一鍵大螢幕開局</p>
+          <h1 class="font-black text-lg sm:text-xl text-[#261C15] tracking-tight">週歲抓周互動派對｜主辦方後台</h1>
+          <p class="text-xs text-amber-800/80 font-medium">先押寶預測・後問答搶分・一鍵大螢幕開局</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2.5">
-        <a href="./guest.html" target="_blank" class="text-xs sm:text-sm px-3 py-2 rounded-xl border border-amber-200 text-amber-800 hover:bg-amber-50 font-bold">
-          📱 預覽賓客端
+        <a href="./guest.html" target="_blank" class="text-xs sm:text-sm px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 hover:bg-amber-100 font-bold transition">
+          📱 預覽賓客手機端
         </a>
         <div id="authArea">
-          <button id="btnGoogleLogin" class="flex items-center gap-2 bg-gray-900 hover:bg-gray-800 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl shadow-sm transition">
+          <button id="btnGoogleLogin" class="flex items-center gap-2 bg-[#261C15] hover:bg-black text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl shadow-sm transition">
             <span>G</span>
             <span>主辦方 Google 登入</span>
           </button>
@@ -47,22 +47,22 @@
   <main class="max-w-6xl mx-auto px-4 pt-6 space-y-8">
 
     <!-- 區塊 1：活動基本資訊與雲端存檔 -->
-    <section class="bg-white rounded-3xl p-6 border border-amber-100 card-shadow">
+    <section class="festive-card rounded-3xl p-6">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div class="flex-1">
-          <label class="block text-xs font-bold text-amber-800 uppercase tracking-wider mb-1">活動派對名稱</label>
+          <label class="block text-xs font-black text-amber-900 uppercase tracking-wider mb-1.5">活動派對名稱</label>
           <input id="eventTitle" type="text" value="小寶貝的週歲抓周派對 🎉"
-            class="w-full text-xl sm:text-2xl font-black text-gray-900 bg-amber-50/60 border border-amber-200 rounded-2xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-400"
+            class="w-full text-xl sm:text-2xl font-black text-[#261C15] bg-amber-50/70 border border-amber-200/90 rounded-2xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-400"
             placeholder="例如：小湯圓週歲抓周同樂會" />
         </div>
-        <div class="flex flex-wrap items-center gap-2.5 pt-2 md:pt-5">
-          <button id="btnSaveCloud" class="px-4 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-sm transition">
+        <div class="flex flex-wrap items-center gap-2.5 pt-2 md:pt-6">
+          <button id="btnSaveCloud" class="px-4 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-sm transition">
             💾 儲存設定
           </button>
-          <button id="btnLoadCloud" class="hidden px-4 py-2.5 rounded-xl bg-white border border-amber-200 hover:bg-amber-50 text-amber-900 font-bold text-sm transition">
+          <button id="btnLoadCloud" class="hidden px-4 py-2.5 rounded-xl bg-white border border-amber-200 hover:bg-amber-50 text-amber-950 font-bold text-sm transition">
             ☁️ 載入雲端備課
           </button>
-          <button id="btnLaunchRoom" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-sm sm:text-base shadow-md btn-press">
+          <button id="btnLaunchRoom" class="px-6 py-2.5 rounded-xl festive-banner text-white font-black text-sm sm:text-base shadow-md btn-press">
             🚀 建立房間並開啟大螢幕
           </button>
         </div>
@@ -70,24 +70,24 @@
       <div id="saveStatus" class="text-xs text-gray-500 mt-2"></div>
     </section>
 
-    <!-- 區塊 2：抓周物品勾選與自訂新增 -->
-    <section class="bg-white rounded-3xl p-6 border border-amber-100 card-shadow space-y-5">
+    <!-- 區塊 2：抓周物品勾選與倍率調整 -->
+    <section class="festive-card rounded-3xl p-6 space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-amber-100 pb-4">
         <div>
-          <h2 class="text-xl font-black text-gray-900 flex items-center gap-2">
-            <span>🧺</span> 第一步：設定抓周押寶物品（活動第一階段）
+          <h2 class="text-xl font-black text-[#261C15] flex items-center gap-2">
+            <span>🧺</span> 第一步：設定抓周押寶物品與倍率
             <span id="selectedItemCount" class="text-xs bg-amber-100 text-amber-900 px-2.5 py-1 rounded-full font-bold">已選 8 項</span>
           </h2>
-          <p class="text-sm text-gray-500 mt-0.5">每位賓客入場預設擁有 1,000 籌碼，可先針對勾選的抓周道具進行押寶預測。</p>
+          <p class="text-sm text-gray-600 mt-0.5">每位賓客入場預設擁有 1,000 籌碼；各項倍率可在此直接調整，前台預設不顯示倍率數字。</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <label class="inline-flex items-center gap-1.5 cursor-pointer bg-rose-50 border border-rose-200 text-rose-900 px-3 py-1.5 rounded-lg text-xs font-bold select-none">
-            <input id="hideOddsToggle" type="checkbox" checked class="w-4 h-4 accent-rose-600" />
-            <span>🙈 前台隱藏倍率顯示</span>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer bg-amber-50 border border-amber-200 text-amber-900 px-3 py-1.5 rounded-xl text-xs font-bold select-none" title="勾選後大螢幕與賓客手機皆不顯示倍率，僅在後台依此倍數結算">
+            <input id="hideOddsToggle" type="checkbox" checked class="w-4 h-4 accent-[#D94E34]" />
+            <span>前台隱藏倍率</span>
           </label>
-          <button id="btnPreset8" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200">經典 8 項</button>
-          <button id="btnSelectAllItems" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">全選</button>
-          <button id="btnClearItems" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">清空</button>
+          <button id="btnPreset8" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 hover:bg-amber-200">經典 8 項</button>
+          <button id="btnSelectAllItems" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-stone-100 text-stone-700 hover:bg-stone-200">全選</button>
+          <button id="btnClearItems" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-stone-100 text-stone-700 hover:bg-stone-200">清空</button>
         </div>
       </div>
 
@@ -115,7 +115,7 @@
             <option value="3">3.0x</option>
           </select>
           <button id="btnAddCustomItem"
-            class="sm:col-span-2 bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm rounded-xl py-2 px-3 btn-press">
+            class="sm:col-span-2 bg-[#D94E34] hover:bg-[#C03E26] text-white font-bold text-sm rounded-xl py-2 px-3 btn-press">
             新增物品
           </button>
         </div>
@@ -123,14 +123,14 @@
     </section>
 
     <!-- 區塊 3：問答題庫與線上試算表匯入 -->
-    <section class="bg-white rounded-3xl p-6 border border-amber-100 card-shadow space-y-5">
+    <section class="festive-card rounded-3xl p-6 space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-amber-100 pb-4">
         <div>
-          <h2 class="text-xl font-black text-gray-900 flex items-center gap-2">
+          <h2 class="text-xl font-black text-[#261C15] flex items-center gap-2">
             <span>❓</span> 第二步：編輯問答搶答題庫（活動第二階段）
             <span id="questionCountBadge" class="text-xs bg-sky-100 text-sky-900 px-2.5 py-1 rounded-full font-bold">共 5 題</span>
           </h2>
-          <p class="text-sm text-gray-500 mt-0.5">押寶結束後接續進行問答搶分，支援 2～6 選項（是非題至六選一）與線上 Google 試算表匯入。</p>
+          <p class="text-sm text-gray-600 mt-0.5">押寶結束後接續進行問答搶分，支援 2～6 選項（是非題至六選一）與線上 Google 試算表匯入。</p>
         </div>
         <div class="flex flex-wrap gap-2">
           <a href="./sample_questions.csv" download="抓周問答題庫範本.csv"
@@ -142,7 +142,7 @@
             <input id="csvFileInput" type="file" accept=".csv,text/csv" class="hidden" />
           </label>
           <button id="btnAddQuestion"
-            class="text-xs font-bold px-3.5 py-2 rounded-xl bg-gray-900 text-white hover:bg-gray-800 btn-press">
+            class="text-xs font-bold px-3.5 py-2 rounded-xl bg-[#261C15] text-white hover:bg-black btn-press">
             ＋ 新增一題
           </button>
         </div>
@@ -177,9 +177,9 @@
     </section>
 
     <!-- 區塊 4：GitHub + Firebase 快速部署說明 -->
-    <section id="setupGuide" class="bg-gray-900 text-gray-100 rounded-3xl p-6 space-y-3">
+    <section id="setupGuide" class="bg-[#261C15] text-amber-50/90 rounded-3xl p-6 space-y-3">
       <h3 class="text-base font-black text-amber-400">🛠️ GitHub Pages + Firebase 啟用檢查清單</h3>
-      <ol class="list-decimal list-inside text-xs sm:text-sm text-gray-300 space-y-1.5 leading-relaxed">
+      <ol class="list-decimal list-inside text-xs sm:text-sm space-y-1.5 leading-relaxed">
         <li>至 <strong class="text-white">Firebase Console</strong> 建立專案，開啟 <strong class="text-white">Authentication</strong> 並同時啟用「Google 登入」與「匿名登入 (Anonymous)」。</li>
         <li>開啟 <strong class="text-white">Realtime Database</strong>（建議選亞太區 <code class="text-amber-300">asia-southeast1</code>），並將專案根目錄的 <code class="text-amber-300">database.rules.json</code> 貼入「規則 (Rules)」發佈。</li>
         <li>複製 Firebase Web App 設定貼入 <code class="text-amber-300">js/firebase-config.js</code>，並記得在 Firebase Auth「已授權的網域」加入你的 <code class="text-amber-300">帳號.github.io</code>。</li>
@@ -195,7 +195,6 @@
     import { firebaseConfig, isFirebaseConfigured } from "./js/firebase-config.js";
     import { PRESET_ITEMS, DEFAULT_QUESTIONS } from "./js/presets.js";
 
-    // 狀態管理
     let items = JSON.parse(localStorage.getItem("zz_draft_items")) || structuredClone(PRESET_ITEMS);
     let questions = JSON.parse(localStorage.getItem("zz_draft_questions")) || structuredClone(DEFAULT_QUESTIONS);
     let savedTitle = localStorage.getItem("zz_draft_title");
@@ -243,7 +242,7 @@
         document.getElementById("btnLogout").onclick = () => signOut(auth);
       } else {
         authArea.innerHTML = `
-          <button id="btnGoogleLogin" class="flex items-center gap-2 bg-gray-900 hover:bg-gray-800 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl shadow-sm transition">
+          <button id="btnGoogleLogin" class="flex items-center gap-2 bg-[#261C15] hover:bg-black text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl shadow-sm transition">
             <span>G</span>
             <span>主辦方 Google 登入</span>
           </button>
@@ -285,29 +284,28 @@
     function renderItems() {
       const grid = document.getElementById("itemsGrid");
       const selectedCount = items.filter(i => i.checked).length;
-      const hideOdds = hideOddsEl.checked;
       document.getElementById("selectedItemCount").textContent = `已選 ${selectedCount} 項`;
 
       grid.innerHTML = items.map((item, idx) => `
         <div data-idx="${idx}" class="item-card cursor-pointer rounded-2xl p-3.5 border-2 transition select-none flex flex-col justify-between ${
           item.checked
-            ? "border-amber-500 bg-amber-50/70 shadow-sm"
-            : "border-gray-200 bg-gray-50/50 opacity-65 hover:opacity-100"
+            ? "border-[#D94E34] bg-amber-50/80 shadow-sm"
+            : "border-stone-200 bg-stone-50/50 opacity-65 hover:opacity-100"
         }">
           <div class="flex items-start justify-between gap-2">
             <span class="text-3xl">${escapeHtml(item.icon)}</span>
             <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
-              <select data-odds-idx="${idx}" class="odds-select text-xs font-bold bg-white border border-amber-200 rounded-lg px-1.5 py-0.5 text-amber-900 ${hideOdds ? "opacity-45" : ""}" title="${hideOdds ? "已設定前台隱藏倍率（後台仍依此計分）" : "設定中獎倍率"}">
+              <select data-odds-idx="${idx}" class="odds-select text-xs font-bold bg-white border border-amber-200 rounded-lg px-1.5 py-0.5 text-amber-900" title="設定中獎倍率">
                 <option value="1.5" ${Number(item.odds) === 1.5 ? "selected" : ""}>1.5x</option>
                 <option value="2" ${Number(item.odds) === 2 ? "selected" : ""}>2.0x</option>
                 <option value="2.5" ${Number(item.odds) === 2.5 ? "selected" : ""}>2.5x</option>
                 <option value="3" ${Number(item.odds) === 3 ? "selected" : ""}>3.0x</option>
               </select>
-              <input type="checkbox" ${item.checked ? "checked" : ""} class="w-4 h-4 accent-amber-600 pointer-events-none" />
+              <input type="checkbox" ${item.checked ? "checked" : ""} class="w-4 h-4 accent-[#D94E34] pointer-events-none" />
             </div>
           </div>
           <div class="mt-2">
-            <div class="font-black text-gray-900 text-sm sm:text-base">${escapeHtml(item.name)}</div>
+            <div class="font-black text-[#261C15] text-sm sm:text-base">${escapeHtml(item.name)}</div>
             <div class="text-[11px] text-gray-500 truncate">${escapeHtml(item.desc || "自訂抓周道具")}</div>
           </div>
         </div>
@@ -402,20 +400,20 @@
         const gridColsClass = optCount >= 5 ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" : "grid-cols-1 sm:grid-cols-2";
 
         return `
-          <div class="rounded-2xl border border-gray-200 p-4 bg-gray-50/50 space-y-3">
+          <div class="rounded-2xl border border-amber-200/70 p-4 bg-amber-50/30 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2 flex-1 min-w-[240px]">
-                <span class="w-7 h-7 rounded-lg bg-gray-900 text-white text-xs font-black flex items-center justify-center shrink-0">Q${qIdx + 1}</span>
+                <span class="w-7 h-7 rounded-lg bg-[#261C15] text-white text-xs font-black flex items-center justify-center shrink-0">Q${qIdx + 1}</span>
                 <input data-q="${qIdx}" type="text" value="${escapeHtml(qItem.q)}"
-                  class="q-title-input w-full bg-white border border-gray-200 rounded-xl px-3 py-1.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  class="q-title-input w-full bg-white border border-amber-200 rounded-xl px-3 py-1.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-400"
                   placeholder="輸入題目內容..." />
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
                 <span class="text-[11px] font-bold px-2 py-1 rounded-lg bg-amber-100 text-amber-900">${typeLabel}</span>
-                <button type="button" data-tf-q="${qIdx}" class="text-xs bg-white border border-gray-200 hover:bg-amber-50 text-gray-700 px-2.5 py-1.5 rounded-lg font-bold" title="快速切換為圈叉是非題">
+                <button type="button" data-tf-q="${qIdx}" class="text-xs bg-white border border-amber-200 hover:bg-amber-50 text-gray-700 px-2.5 py-1.5 rounded-lg font-bold" title="快速切換為圈叉是非題">
                   ⭕❌ 設為是非題
                 </button>
-                <select data-q="${qIdx}" class="q-time-select bg-white border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs font-bold">
+                <select data-q="${qIdx}" class="q-time-select bg-white border border-amber-200 rounded-xl px-2.5 py-1.5 text-xs font-bold">
                   <option value="10" ${Number(qItem.timeLimit) === 10 ? "selected" : ""}>10 秒</option>
                   <option value="15" ${Number(qItem.timeLimit) === 15 ? "selected" : ""}>15 秒</option>
                   <option value="20" ${Number(qItem.timeLimit) === 20 ? "selected" : ""}>20 秒</option>
@@ -427,7 +425,7 @@
 
             <div class="grid ${gridColsClass} gap-2.5">
               ${qItem.options.map((optVal, optIdx) => `
-                <div class="flex items-center gap-2 bg-white border ${Number(qItem.answer) === optIdx ? "border-emerald-500 ring-1 ring-emerald-400" : "border-gray-200"} rounded-xl px-3 py-1.5">
+                <div class="flex items-center gap-2 bg-white border ${Number(qItem.answer) === optIdx ? "border-emerald-500 ring-1 ring-emerald-400" : "border-stone-200"} rounded-xl px-3 py-1.5">
                   <span class="text-xs font-black px-2 py-0.5 rounded shrink-0 ${badgeColors[optIdx]}">${labels[optIdx]}</span>
                   <input data-q="${qIdx}" data-opt="${optIdx}" type="text" value="${escapeHtml(optVal || "")}"
                     class="q-opt-input flex-1 min-w-0 text-sm focus:outline-none" placeholder="選項 ${labels[optIdx]}" />
@@ -541,7 +539,6 @@
       renderQuestions();
     };
 
-    // 解析 CSV 文字 (支援引號內逗號與 UTF-8 BOM)
     function parseCSV(text) {
       const cleanText = text.replace(/^\uFEFF/, "");
       const rows = [];
@@ -649,7 +646,6 @@
       fb.classList.add(isError ? "text-rose-600" : "text-emerald-700");
     }
 
-    // 線上 Google 試算表讀取匯入
     document.getElementById("btnImportSheet").onclick = async () => {
       const rawUrl = document.getElementById("googleSheetUrl").value.trim();
       if (!rawUrl) {
@@ -682,7 +678,6 @@
       }
     };
 
-    // 本機 CSV 檔案上傳匯入
     document.getElementById("csvFileInput").onchange = (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -700,7 +695,6 @@
       e.target.value = "";
     };
 
-    // 儲存到雲端
     document.getElementById("btnSaveCloud").onclick = async () => {
       saveLocalDraft();
       if (!configured || !currentUser) {
@@ -721,7 +715,6 @@
       }
     };
 
-    // 從雲端載入
     document.getElementById("btnLoadCloud").onclick = async () => {
       if (!configured || !currentUser) return;
       try {
@@ -744,7 +737,7 @@
       }
     };
 
-    // 建立房間並跳轉大螢幕主控端（順序：直接進入押寶階段或大廳，且全程保留 QR Code）
+    // 建立房間（產生 6 位純數字房號）
     document.getElementById("btnLaunchRoom").onclick = async () => {
       saveLocalDraft();
       const activeItems = items.filter(i => i.checked);
@@ -768,9 +761,8 @@
         if (!currentUser) return;
       }
 
-      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      let roomId = "";
-      for (let i = 0; i < 6; i++) roomId += chars[Math.floor(Math.random() * chars.length)];
+      // 產生 6 位純數字房號（100000 ~ 999999）
+      const roomId = String(Math.floor(100000 + Math.random() * 900000));
 
       const labels = ["A", "B", "C", "D", "E", "F"];
       const publicQuestions = validQuestions.map(q => {

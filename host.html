@@ -9,47 +9,54 @@
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <link rel="stylesheet" href="./css/style.css" />
 </head>
-<body class="min-h-screen flex flex-col bg-gradient-to-br from-amber-50 via-orange-50 to-rose-50">
+<body class="min-h-screen flex flex-col">
 
   <!-- 頂部狀態列 -->
-  <header class="bg-white/90 backdrop-blur border-b border-amber-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+  <header class="festive-header px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
     <div class="flex items-center gap-3">
-      <a href="./index.html" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700">← 返回後台</a>
-      <h1 id="roomTitle" class="font-black text-base sm:text-xl text-amber-950 truncate max-w-[220px] sm:max-w-md">載入房間中...</h1>
+      <a href="./index.html" class="text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-950 transition">
+        ← 返回後台
+      </a>
+      <div class="flex items-center gap-2.5">
+        <span class="text-2xl sm:text-3xl">🎊</span>
+        <h1 id="roomTitle" class="font-black text-lg sm:text-2xl text-[#261C15] truncate max-w-[240px] sm:max-w-lg">載入房間中...</h1>
+      </div>
     </div>
-    <div class="flex flex-wrap items-center gap-2">
-      <div class="bg-amber-100 border border-amber-300 px-3 py-1 rounded-xl text-xs sm:text-sm font-black text-amber-950">
-        房號：<span id="roomCodeBadge" class="tracking-widest text-orange-600">------</span>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      <div class="bg-amber-100/90 border border-amber-300 px-4 py-1.5 rounded-2xl text-sm sm:text-base font-black text-amber-950">
+        房號：<span id="roomCodeBadge" class="tracking-widest text-[#D94E34] tabular-nums text-base sm:text-xl">------</span>
       </div>
-      <div class="bg-emerald-100 border border-emerald-300 px-3 py-1 rounded-xl text-xs sm:text-sm font-black text-emerald-900">
-        👥 <span id="playerCountBadge">0</span> 人
+      <div class="bg-emerald-100/90 border border-emerald-300 px-4 py-1.5 rounded-2xl text-sm sm:text-base font-black text-emerald-950">
+        👥 <span id="playerCountBadge">0</span> 位賓客
       </div>
-      <button id="btnToggleOdds" class="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 hover:bg-rose-100 text-xs font-bold">
-        🙈 倍率隱藏中
+      <button id="btnShowQrModal" class="px-4 py-2 rounded-2xl festive-banner text-white text-xs sm:text-sm font-black shadow-sm btn-press">
+        📱 顯示進場 QR
       </button>
-      <button id="btnShowQrModal" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold">
-        📱 進場 QR
+      <button id="btnToggleMute" class="px-3.5 py-2 rounded-2xl bg-[#261C15] text-white text-xs sm:text-sm font-bold">
+        🔊 音效開
       </button>
-      <button id="btnToggleMute" class="px-3 py-1.5 rounded-xl bg-gray-900 text-white text-xs font-bold">🔊 音效開</button>
     </div>
   </header>
 
-  <!-- 隨時可開啟的 QR Code 懸浮視窗（供問答中途遲到賓客掃碼） -->
+  <!-- 隨時可開啟的 QR Code 懸浮視窗（供問答中途遲到賓客掃碼，不顯示網址） -->
   <div id="qrModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl p-7 max-w-sm w-full text-center card-shadow space-y-4 animate-pop">
+    <div class="festive-card rounded-3xl p-8 max-w-sm w-full text-center space-y-5 animate-pop">
       <div class="flex items-center justify-between">
-        <span class="text-xs font-black bg-amber-100 text-amber-900 px-3 py-1 rounded-full">掃碼加入互動</span>
-        <button id="btnCloseQrModal" class="text-gray-400 hover:text-gray-700 font-black text-lg px-2">✕</button>
+        <span class="text-sm font-black bg-amber-100 text-amber-900 px-3.5 py-1 rounded-full">📱 手機掃碼加入互動</span>
+        <button id="btnCloseQrModal" class="text-gray-400 hover:text-gray-700 font-black text-xl px-2">✕</button>
       </div>
-      <div id="modalQrBox" class="flex justify-center p-3 bg-white rounded-2xl border-2 border-dashed border-amber-300 mx-auto w-fit"></div>
-      <div class="text-3xl font-black tracking-widest text-orange-600" id="modalRoomCode">------</div>
-      <div class="text-[11px] text-gray-400 break-all" id="modalGuestUrl"></div>
+      <div id="modalQrBox" class="flex justify-center p-4 bg-white rounded-3xl border-2 border-dashed border-amber-300 mx-auto w-fit shadow-inner"></div>
+      <div class="space-y-1">
+        <div class="text-sm font-bold text-gray-500">或輸入 6 位數字房號</div>
+        <div class="text-4xl font-black tracking-[0.18em] text-[#D94E34] tabular-nums" id="modalRoomCode">------</div>
+      </div>
     </div>
   </div>
 
   <!-- 主舞台區域 -->
-  <main id="stage" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col justify-center">
-    <div class="text-center text-gray-500 font-bold">正在驗證主持人身分與房間資料...</div>
+  <main id="stage" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-6 flex flex-col justify-center">
+    <div class="text-center text-gray-500 font-bold text-lg">正在驗證主持人身分與房間資料...</div>
   </main>
 
   <script type="module">
@@ -59,17 +66,17 @@
     import { firebaseConfig, isFirebaseConfigured } from "./js/firebase-config.js";
 
     const params = new URLSearchParams(window.location.search);
-    const roomId = (params.get("room") || "").toUpperCase();
+    const roomId = (params.get("room") || "").trim();
     document.getElementById("roomCodeBadge").textContent = roomId || "無效房號";
     document.getElementById("modalRoomCode").textContent = roomId || "------";
 
     if (!isFirebaseConfigured() || !roomId) {
       document.getElementById("stage").innerHTML = `
-        <div class="bg-white rounded-3xl p-8 text-center max-w-md mx-auto card-shadow space-y-4">
-          <div class="text-4xl">⚠️</div>
+        <div class="festive-card rounded-3xl p-8 text-center max-w-md mx-auto space-y-4">
+          <div class="text-5xl">⚠️</div>
           <h2 class="text-xl font-black">無法開啟大螢幕房間</h2>
           <p class="text-sm text-gray-600">請先從主辦方備課後台建立房間，並確認已設定 Firebase。</p>
-          <a href="./index.html" class="inline-block bg-amber-500 text-white font-bold px-5 py-2.5 rounded-xl">前往備課後台</a>
+          <a href="./index.html" class="inline-block festive-banner text-white font-bold px-6 py-3 rounded-2xl">前往備課後台</a>
         </div>
       `;
       throw new Error("Missing roomId or Firebase config");
@@ -80,9 +87,8 @@
     const db = getDatabase(app);
 
     const guestUrl = new URL(`guest.html?room=${encodeURIComponent(roomId)}`, window.location.href).href;
-    document.getElementById("modalGuestUrl").textContent = guestUrl;
 
-    function renderQrInto(container, size = 200) {
+    function renderQrInto(container, size = 195) {
       if (!container) return;
       container.innerHTML = "";
       if (window.QRCode) {
@@ -90,7 +96,7 @@
           text: guestUrl,
           width: size,
           height: size,
-          colorDark: "#1F2937",
+          colorDark: "#261C15",
           colorLight: "#FFFFFF"
         });
       } else {
@@ -98,7 +104,7 @@
       }
     }
 
-    renderQrInto(document.getElementById("modalQrBox"), 210);
+    renderQrInto(document.getElementById("modalQrBox"), 220);
     document.getElementById("btnShowQrModal").onclick = () => document.getElementById("qrModal").classList.remove("hidden");
     document.getElementById("btnCloseQrModal").onclick = () => document.getElementById("qrModal").classList.add("hidden");
     document.getElementById("qrModal").onclick = (e) => {
@@ -139,20 +145,14 @@
     let selectedWinningIds = new Set();
     let lastRenderedKey = "";
 
-    document.getElementById("btnToggleOdds").onclick = () => {
-      if (!roomData) return;
-      const currentHide = roomData.meta?.hideOdds !== false;
-      update(ref(db, `rooms/${roomId}/meta`), { hideOdds: !currentHide });
-    };
-
     onAuthStateChanged(auth, async (user) => {
       if (!user) {
         document.getElementById("stage").innerHTML = `
-          <div class="bg-white rounded-3xl p-8 text-center max-w-md mx-auto card-shadow space-y-4">
-            <div class="text-4xl">🔐</div>
+          <div class="festive-card rounded-3xl p-8 text-center max-w-md mx-auto space-y-4">
+            <div class="text-5xl">🔐</div>
             <h2 class="text-xl font-black">請登入主辦方 Google 帳號</h2>
             <p class="text-sm text-gray-600">需使用建立此房間的 Google 帳號才能控制流程。</p>
-            <button id="btnHostReLogin" class="bg-gray-900 text-white font-bold px-5 py-2.5 rounded-xl">Google 登入</button>
+            <button id="btnHostReLogin" class="bg-[#261C15] text-white font-bold px-6 py-3 rounded-2xl">Google 登入</button>
           </div>
         `;
         document.getElementById("btnHostReLogin").onclick = () => signInWithPopup(auth, new GoogleAuthProvider());
@@ -168,7 +168,7 @@
 
       onValue(ref(db, `rooms/${roomId}`), (snap) => {
         if (!snap.exists()) {
-          document.getElementById("stage").innerHTML = `<div class="text-center font-bold text-rose-600">找不到房號 ${roomId}，請返回後台重新建立。</div>`;
+          document.getElementById("stage").innerHTML = `<div class="text-center font-bold text-rose-600 text-lg">找不到房號 ${escapeHtml(roomId)}，請返回後台重新建立。</div>`;
           return;
         }
         roomData = snap.val();
@@ -176,18 +176,14 @@
         const players = roomData.players || {};
         document.getElementById("playerCountBadge").textContent = Object.keys(players).length;
 
-        const hideOdds = roomData.meta?.hideOdds !== false;
-        const oddsBtn = document.getElementById("btnToggleOdds");
-        oddsBtn.textContent = hideOdds ? "🙈 倍率隱藏中" : "👁️ 倍率顯示中";
-
         try {
           renderStage();
         } catch (renderErr) {
-          document.getElementById("stage").innerHTML = `<div class="bg-white rounded-3xl p-6 text-center text-rose-600 font-bold">畫面渲染錯誤：${escapeHtml(renderErr.message)}</div>`;
+          document.getElementById("stage").innerHTML = `<div class="festive-card rounded-3xl p-6 text-center text-rose-600 font-bold">畫面渲染錯誤：${escapeHtml(renderErr.message)}</div>`;
         }
       }, (dbErr) => {
         document.getElementById("stage").innerHTML = `
-          <div class="bg-white rounded-3xl p-8 text-center max-w-md mx-auto card-shadow space-y-3">
+          <div class="festive-card rounded-3xl p-8 text-center max-w-md mx-auto space-y-3">
             <div class="text-4xl">⚠️</div>
             <h2 class="text-lg font-black text-rose-600">讀取房間資料失敗</h2>
             <p class="text-xs text-gray-600">${escapeHtml(dbErr.message)}</p>
@@ -203,7 +199,6 @@
       }
     }
 
-    // 計算每個物品的即時押寶統計與下注賓客列表
     function computeBetStats(items, bets, players) {
       const stats = {};
       items.forEach(it => {
@@ -239,7 +234,7 @@
       const stateKey = `${phase}_${qIndex}`;
 
       // =========================================================================
-      // 階段 1：押寶進行中（常駐 QR Code + 主畫面即時更新各物品押寶狀況）
+      // 階段 1：押寶進行中（放大版長輩友善已入場賓客看板 + 隱藏網址 QR Code + 即時押寶）
       // =========================================================================
       if (phase === "bet_open" || phase === "lobby") {
         clearTimer();
@@ -247,62 +242,75 @@
           lastRenderedKey = "bet_open_shell";
           stage.innerHTML = `
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start animate-pop">
-              <!-- 左側：常駐掃碼進場 QR Code 卡片 -->
-              <div class="lg:col-span-4 bg-white rounded-3xl p-6 text-center card-shadow border border-amber-200 space-y-3 lg:sticky lg:top-20">
-                <div class="inline-block bg-amber-100 text-amber-900 text-xs font-black px-3 py-1 rounded-full">📱 手機掃碼免註冊進場</div>
-                <div id="liveQrBox" class="flex justify-center p-2.5 bg-white rounded-2xl border-2 border-dashed border-amber-300 mx-auto w-fit"></div>
-                <div class="text-xs text-gray-500">或輸入派對房號：</div>
-                <div class="text-3xl sm:text-4xl font-black tracking-widest text-orange-600">${roomId}</div>
-                <div class="text-[11px] text-gray-400 break-all">${guestUrl}</div>
-                <div class="pt-2 border-t border-amber-100 text-left">
-                  <div class="text-xs font-black text-gray-700 mb-1.5">已入場賓客 (<span id="liveLobbyCount">0</span> 人)</div>
-                  <div id="liveLobbyAvatars" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto"></div>
+              <!-- 左側：掃碼進場 + 放大版已入場賓客名單 -->
+              <div class="lg:col-span-5 festive-card rounded-3xl p-6 text-center space-y-5 lg:sticky lg:top-20">
+                <div class="inline-flex items-center gap-1.5 bg-amber-100 text-amber-950 text-sm font-black px-4 py-1.5 rounded-full">
+                  <span>📱</span>
+                  <span>手機相機掃碼免註冊進場</span>
+                </div>
+
+                <div class="flex flex-col sm:flex-row lg:flex-col items-center justify-center gap-5">
+                  <div id="liveQrBox" class="p-3.5 bg-white rounded-3xl border-2 border-dashed border-amber-300 shadow-sm shrink-0"></div>
+                  <div class="space-y-1">
+                    <div class="text-sm font-bold text-gray-500">或輸入 6 位數字房號</div>
+                    <div class="text-4xl sm:text-5xl font-black tracking-[0.16em] text-[#D94E34] tabular-nums">${escapeHtml(roomId)}</div>
+                  </div>
+                </div>
+
+                <!-- 放大版已入場賓客區塊（方便長輩一眼找到自己的名字） -->
+                <div class="pt-4 border-t-2 border-amber-100 text-left space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span class="text-lg sm:text-xl font-black text-[#261C15]">
+                      🎉 已入場親友團（<span id="liveLobbyCount" class="text-[#D94E34]">0</span> 位）
+                    </span>
+                  </div>
+                  <div id="liveLobbyAvatars" class="flex flex-wrap gap-2.5 max-h-72 overflow-y-auto p-1"></div>
                 </div>
               </div>
 
-              <!-- 右側：常駐即時更新的抓周押寶看板 -->
-              <div class="lg:col-span-8 space-y-4">
-                <div class="bg-white rounded-3xl p-5 card-shadow border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <div class="flex items-center gap-2">
-                      <span class="inline-flex items-center gap-1.5 text-xs font-black px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-                        賓客手機押寶進行中
+              <!-- 右側：即時更新的抓周押寶看板 -->
+              <div class="lg:col-span-7 space-y-4">
+                <div class="festive-card rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div class="space-y-1.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-black px-3 py-1 rounded-full bg-emerald-100 text-emerald-900">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+                        賓客手機押寶開放中
                       </span>
-                      <span class="text-xs font-bold text-amber-800 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200">
-                        已下注：<span id="liveBetProgress" class="text-orange-600 font-black">0 / 0</span> 人
+                      <span class="text-xs sm:text-sm font-bold text-amber-950 bg-amber-100/80 px-3 py-1 rounded-full">
+                        完成押寶：<span id="liveBetProgress" class="text-[#D94E34] font-black">0 / 0</span> 位
                       </span>
                     </div>
-                    <h2 class="text-xl sm:text-2xl font-black text-gray-900 mt-2">🔮 第一階段：猜猜寶寶會抓哪一樣？</h2>
+                    <h2 class="text-2xl sm:text-3xl font-black text-[#261C15]">🔮 第一階段：猜猜寶寶會抓哪一樣？</h2>
                   </div>
-                  <button id="btnLockBets" class="px-5 py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-sm sm:text-base shadow-md btn-press shrink-0">
+                  <button id="btnLockBets" class="px-6 py-3.5 rounded-2xl bg-[#D94E34] hover:bg-[#B83B24] text-white font-black text-base shadow-lg btn-press shrink-0">
                     🔒 截止押寶
                   </button>
                 </div>
 
                 <!-- 即時物品押寶網格 -->
-                <div id="liveItemsBoard" class="grid grid-cols-2 sm:grid-cols-3 gap-3.5"></div>
+                <div id="liveItemsBoard" class="grid grid-cols-2 sm:grid-cols-3 gap-4"></div>
               </div>
             </div>
           `;
 
-          renderQrInto(document.getElementById("liveQrBox"), 185);
+          renderQrInto(document.getElementById("liveQrBox"), 190);
           document.getElementById("btnLockBets").onclick = () => {
             update(ref(db, `rooms/${roomId}/meta`), { phase: "bet_locked" });
           };
         }
 
-        // 即時更新左側玩家清單與右側押寶數據（不重繪 QR Code）
+        // 即時更新左側已入場賓客（大字體、大頭像）
         const pList = Object.values(players);
         const lobbyCountEl = document.getElementById("liveLobbyCount");
         const lobbyAvatarsEl = document.getElementById("liveLobbyAvatars");
         if (lobbyCountEl) lobbyCountEl.textContent = pList.length;
         if (lobbyAvatarsEl) {
           lobbyAvatarsEl.innerHTML = pList.length === 0
-            ? `<span class="text-xs text-gray-400">等待賓客掃碼加入中...</span>`
+            ? `<div class="w-full py-6 text-center text-base font-bold text-gray-400 bg-amber-50/50 rounded-2xl">等待親友掃碼加入中...</div>`
             : pList.map(p => `
-                <span class="inline-flex items-center gap-1 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg text-xs font-bold text-gray-800">
-                  <span>${escapeHtml(p.avatar || "🐻")}</span>
+                <span class="inline-flex items-center gap-2 bg-amber-50 border-2 border-amber-200/90 px-4 py-2 rounded-2xl text-base sm:text-lg font-black text-[#261C15] shadow-sm animate-pop">
+                  <span class="text-2xl sm:text-3xl">${escapeHtml(p.avatar || "🐻")}</span>
                   <span>${escapeHtml(p.name)}</span>
                 </span>
               `).join("");
@@ -322,29 +330,29 @@
             const st = stats[it.id] || { count: 0, total: 0, bettors: [] };
             const pct = grandTotalBets > 0 ? Math.round((st.total / grandTotalBets) * 100) : 0;
             return `
-              <div class="rounded-3xl p-4 bg-white border-2 ${st.count > 0 ? "border-amber-400" : "border-white"} card-shadow flex flex-col justify-between space-y-2.5 transition">
-                <div class="text-center space-y-1">
-                  <div class="text-4xl sm:text-5xl animate-float">${escapeHtml(it.icon)}</div>
-                  <div class="font-black text-lg text-gray-900">${escapeHtml(it.name)}</div>
-                  ${!hideOdds ? `<div class="inline-block text-[11px] font-black bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">賠率 ${it.odds}x</div>` : ""}
+              <div class="festive-card rounded-3xl p-4 sm:p-5 border-2 ${st.count > 0 ? "border-amber-400" : "border-[#F0DFC8]"} flex flex-col justify-between space-y-3 transition">
+                <div class="text-center space-y-1.5">
+                  <div class="text-5xl animate-float">${escapeHtml(it.icon)}</div>
+                  <div class="font-black text-xl text-[#261C15]">${escapeHtml(it.name)}</div>
+                  ${!hideOdds ? `<div class="inline-block text-xs font-black bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">賠率 ${it.odds}x</div>` : ""}
                 </div>
 
-                <div class="space-y-1">
-                  <div class="flex items-center justify-between text-xs font-black">
-                    <span class="text-orange-600">${st.count} 人看好</span>
-                    <span class="text-gray-500">${st.total} 分 (${pct}%)</span>
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between text-xs sm:text-sm font-black">
+                    <span class="text-[#D94E34]">${st.count} 人看好</span>
+                    <span class="text-gray-600">${st.total} 分 (${pct}%)</span>
                   </div>
-                  <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-                    <div class="h-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-300" style="width: ${pct}%"></div>
+                  <div class="w-full h-2.5 bg-amber-100/70 rounded-full overflow-hidden">
+                    <div class="h-full festive-banner transition-all duration-300" style="width: ${pct}%"></div>
                   </div>
                 </div>
 
-                <div class="min-h-[28px] flex flex-wrap gap-1 pt-1 border-t border-gray-100">
+                <div class="min-h-[34px] flex flex-wrap gap-1.5 pt-2 border-t border-amber-100">
                   ${st.bettors.length === 0
-                    ? `<span class="text-[11px] text-gray-300">尚無人下注</span>`
+                    ? `<span class="text-xs text-gray-400">尚無人下注</span>`
                     : st.bettors.map(b => `
-                        <span class="inline-flex items-center gap-1 bg-amber-50 text-amber-950 border border-amber-200 px-1.5 py-0.5 rounded-md text-[11px] font-bold">
-                          <span>${escapeHtml(b.avatar)}</span>
+                        <span class="inline-flex items-center gap-1 bg-amber-50 text-[#261C15] border border-amber-200 px-2.5 py-1 rounded-xl text-xs sm:text-sm font-bold">
+                          <span class="text-base">${escapeHtml(b.avatar)}</span>
                           <span>${escapeHtml(b.name)}</span>
                         </span>
                       `).join("")
@@ -374,22 +382,22 @@
         const { stats } = computeBetStats(items, bets, players);
 
         stage.innerHTML = `
-          <div class="space-y-5 animate-pop">
-            <div class="bg-white rounded-3xl p-6 card-shadow border border-amber-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="space-y-6 animate-pop">
+            <div class="festive-card rounded-3xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-xs font-black px-3 py-1 rounded-full bg-rose-100 text-rose-800">🔒 已截止押寶（${betCount} / ${totalPlayers} 人完成下注）</span>
-                  <button id="btnReopenBet" class="text-xs underline text-gray-500 hover:text-amber-700 font-bold">重新開放押寶</button>
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <span class="text-xs sm:text-sm font-black px-3.5 py-1 rounded-full bg-rose-100 text-rose-800">🔒 已截止押寶（${betCount} / ${totalPlayers} 位完成下注）</span>
+                  <button id="btnReopenBet" class="text-xs sm:text-sm underline text-gray-500 hover:text-[#D94E34] font-bold">重新開放押寶</button>
                 </div>
-                <h2 class="text-xl sm:text-2xl font-black text-gray-900 mt-2">
+                <h2 class="text-xl sm:text-2xl font-black text-[#261C15] mt-2">
                   寶寶抓到哪幾樣？（點選物品可立即開獎，或先進入問答最後再開獎）
                 </h2>
               </div>
-              <div class="flex flex-wrap items-center gap-2.5">
-                <button id="btnStartQuizKeepBets" class="px-4 py-3 rounded-2xl bg-gray-900 hover:bg-gray-800 text-white font-bold text-xs sm:text-sm shadow btn-press">
+              <div class="flex flex-wrap items-center gap-3">
+                <button id="btnStartQuizKeepBets" class="px-5 py-3.5 rounded-2xl bg-[#261C15] hover:bg-black text-white font-bold text-sm shadow btn-press">
                   🎮 先進行問答（押寶留到最後開獎） →
                 </button>
-                <button id="btnRevealGrabNow" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-xs sm:text-sm shadow-lg btn-press">
+                <button id="btnRevealGrabNow" class="px-6 py-3.5 rounded-2xl festive-banner text-white font-black text-sm shadow-lg btn-press">
                   🎉 確認抓周開獎（再進入問答）
                 </button>
               </div>
@@ -400,19 +408,19 @@
                 const st = stats[it.id] || { count: 0, total: 0, bettors: [] };
                 const isSelected = selectedWinningIds.has(it.id);
                 return `
-                  <div data-win-id="${it.id}" class="win-item-card cursor-pointer rounded-3xl p-5 border-4 transition text-center space-y-2 ${
+                  <div data-win-id="${it.id}" class="win-item-card cursor-pointer rounded-3xl p-5 border-4 transition text-center space-y-2.5 ${
                     isSelected
-                      ? "border-rose-500 bg-rose-50 shadow-lg scale-[1.02]"
-                      : "border-white bg-white card-shadow hover:border-amber-300"
+                      ? "border-[#D94E34] bg-rose-50 shadow-lg scale-[1.02]"
+                      : "border-[#F0DFC8] bg-[#FFFDF9] hover:border-amber-400 shadow-sm"
                   }">
                     <div class="text-5xl animate-float">${escapeHtml(it.icon)}</div>
-                    <div class="font-black text-xl text-gray-900">${escapeHtml(it.name)}</div>
+                    <div class="font-black text-xl text-[#261C15]">${escapeHtml(it.name)}</div>
                     ${!hideOdds ? `<div class="inline-block text-xs font-black bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">賠率 ${it.odds}x</div>` : ""}
-                    <div class="text-xs font-bold text-orange-600">${st.count} 人看好（共 ${st.total} 分）</div>
-                    <div class="flex flex-wrap justify-center gap-1 pt-1">
-                      ${st.bettors.map(b => `<span class="text-[11px] bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded font-bold">${escapeHtml(b.avatar)} ${escapeHtml(b.name)}</span>`).join("")}
+                    <div class="text-sm font-black text-[#D94E34]">${st.count} 人看好（共 ${st.total} 分）</div>
+                    <div class="flex flex-wrap justify-center gap-1.5 pt-1">
+                      ${st.bettors.map(b => `<span class="text-xs sm:text-sm bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg font-bold">${escapeHtml(b.avatar)} ${escapeHtml(b.name)}</span>`).join("")}
                     </div>
-                    <div class="pt-1 text-xs font-black ${isSelected ? "text-rose-600" : "text-gray-400"}">
+                    <div class="pt-1 text-xs sm:text-sm font-black ${isSelected ? "text-[#D94E34]" : "text-gray-400"}">
                       ${isSelected ? "✅ 已選為寶寶抓到的物品" : "點擊選取為中獎物品"}
                     </div>
                   </div>
@@ -461,35 +469,35 @@
 
         stage.innerHTML = `
           <div class="space-y-6 animate-pop">
-            <div class="bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-3xl p-6 text-center shadow-xl space-y-3">
-              <div class="text-sm font-black uppercase tracking-widest opacity-90">🎊 抓周神預測開獎結果 🎊</div>
+            <div class="festive-banner text-white rounded-3xl p-7 text-center shadow-xl space-y-4">
+              <div class="text-sm sm:text-base font-black uppercase tracking-widest opacity-95">🎊 抓周神預測開獎結果 🎊</div>
               <div class="flex flex-wrap justify-center gap-3">
                 ${winObjs.map(w => `
-                  <span class="bg-white text-gray-900 px-5 py-2 rounded-2xl font-black text-2xl shadow">
+                  <span class="bg-white text-[#261C15] px-6 py-2.5 rounded-2xl font-black text-2xl sm:text-3xl shadow">
                     ${escapeHtml(w.icon)} ${escapeHtml(w.name)}
                   </span>
                 `).join("")}
               </div>
               <div class="pt-2">
-                <button id="btnProceedToQuiz" class="px-8 py-3.5 rounded-2xl bg-gray-900 hover:bg-gray-800 text-white font-black text-lg shadow-lg btn-press">
+                <button id="btnProceedToQuiz" class="px-8 py-4 rounded-2xl bg-[#261C15] hover:bg-black text-white font-black text-lg shadow-lg btn-press">
                   🎮 進入第二階段：開始問答搶分！ →
                 </button>
               </div>
             </div>
 
-            <div class="bg-white rounded-3xl p-6 card-shadow border border-amber-100">
-              <h3 class="text-lg font-black text-gray-900 mb-3 text-center">📊 押寶結算後積分榜</h3>
+            <div class="festive-card rounded-3xl p-6">
+              <h3 class="text-xl font-black text-[#261C15] mb-4 text-center">📊 押寶結算後積分榜</h3>
               <div class="max-w-2xl mx-auto space-y-2.5">
                 ${ranked.map((p, idx) => `
-                  <div class="flex items-center justify-between px-4 py-3 rounded-2xl border ${
-                    idx === 0 ? "bg-amber-100/80 border-amber-400" : "bg-gray-50 border-gray-200"
+                  <div class="flex items-center justify-between px-5 py-3.5 rounded-2xl border ${
+                    idx === 0 ? "bg-amber-100/90 border-amber-400" : "bg-amber-50/40 border-amber-100"
                   }">
-                    <div class="flex items-center gap-2.5">
-                      <span class="w-6 h-6 rounded-full bg-amber-500 text-white text-xs font-black flex items-center justify-center">${idx + 1}</span>
-                      <span class="text-xl">${escapeHtml(p.avatar || "🐻")}</span>
-                      <span class="font-black text-gray-900">${escapeHtml(p.name)}</span>
+                    <div class="flex items-center gap-3">
+                      <span class="w-7 h-7 rounded-full bg-amber-500 text-white text-sm font-black flex items-center justify-center">${idx + 1}</span>
+                      <span class="text-2xl">${escapeHtml(p.avatar || "🐻")}</span>
+                      <span class="font-black text-lg text-[#261C15]">${escapeHtml(p.name)}</span>
                     </div>
-                    <span class="font-black text-lg text-orange-600">${p.score || 0} 分</span>
+                    <span class="font-black text-xl text-[#D94E34]">${p.score || 0} 分</span>
                   </div>
                 `).join("")}
               </div>
@@ -520,24 +528,24 @@
           stage.innerHTML = `
             <div class="space-y-6 animate-pop">
               <div class="flex items-center justify-between">
-                <span class="bg-gray-900 text-white font-black px-4 py-1.5 rounded-2xl text-sm">
+                <span class="bg-[#261C15] text-white font-black px-4 py-2 rounded-2xl text-sm sm:text-base">
                   問答環節・第 ${qIndex + 1} / ${roomData.publicQuestions.length} 題
                 </span>
                 <div class="flex items-center gap-4">
-                  <div class="bg-white px-4 py-1.5 rounded-2xl font-black text-gray-800 shadow-sm">
-                    作答進度：<span id="ansProgress" class="text-orange-600">${ansCount}</span> / ${totalPlayers}
+                  <div class="festive-card px-4 py-2 rounded-2xl font-black text-[#261C15] text-sm sm:text-base">
+                    作答進度：<span id="ansProgress" class="text-[#D94E34]">${ansCount}</span> / ${totalPlayers}
                   </div>
-                  <button id="btnRevealNow" class="bg-gray-900 hover:bg-gray-800 text-white font-bold px-4 py-2 rounded-2xl text-sm btn-press">
+                  <button id="btnRevealNow" class="bg-[#261C15] hover:bg-black text-white font-bold px-5 py-2.5 rounded-2xl text-sm btn-press">
                     立即揭曉答案 ⏭
                   </button>
                 </div>
               </div>
 
-              <div class="bg-white rounded-3xl p-8 text-center card-shadow border border-amber-100 relative">
-                <div id="timerCircle" class="w-16 h-16 rounded-full bg-amber-500 text-white font-black text-2xl flex items-center justify-center mx-auto mb-4 shadow-md">
+              <div class="festive-card rounded-3xl p-8 sm:p-10 text-center relative">
+                <div id="timerCircle" class="w-20 h-20 rounded-full festive-banner text-white font-black text-3xl flex items-center justify-center mx-auto mb-5 shadow-md tabular-nums">
                   ${qObj.timeLimit}
                 </div>
-                <h2 class="text-2xl sm:text-4xl font-black text-gray-900 leading-snug">${escapeHtml(qObj.q)}</h2>
+                <h2 class="text-2xl sm:text-4xl font-black text-[#261C15] leading-snug">${escapeHtml(qObj.q)}</h2>
               </div>
 
               <div class="grid ${optGridClass} gap-4">
@@ -592,7 +600,7 @@
             if (counts[a.choice] !== undefined) counts[a.choice]++;
           });
           const maxCount = Math.max(1, ...counts);
-          const colors = ["bg-rose-500", "bg-sky-500", "bg-amber-500", "bg-emerald-500", "bg-purple-600", "bg-teal-600"];
+          const colors = ["bg-rose-600", "bg-blue-600", "bg-amber-500", "bg-emerald-600", "bg-purple-600", "bg-teal-600"];
           const shapes = ["▲", "◆", "●", "■", "★", "✚"];
           const optListGrid = optCount >= 5 ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" : "grid-cols-1 sm:grid-cols-2";
 
@@ -606,29 +614,29 @@
 
           let nextBtnHtml = "";
           if (!isLastQ) {
-            nextBtnHtml = `<button id="btnNextQ" class="w-full py-3.5 rounded-2xl bg-gray-900 hover:bg-gray-800 text-white font-black text-lg shadow-lg btn-press">下一題 (${qIndex + 2} / ${roomData.publicQuestions.length}) →</button>`;
+            nextBtnHtml = `<button id="btnNextQ" class="w-full py-4 rounded-2xl bg-[#261C15] hover:bg-black text-white font-black text-lg shadow-lg btn-press">下一題 (${qIndex + 2} / ${roomData.publicQuestions.length}) →</button>`;
           } else if (betsAlreadySettled) {
-            nextBtnHtml = `<button id="btnGoFinal" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black text-lg shadow-lg btn-press">🏆 查看最終總積分頒獎台！</button>`;
+            nextBtnHtml = `<button id="btnGoFinal" class="w-full py-4 rounded-2xl festive-banner text-white font-black text-lg shadow-lg btn-press">🏆 查看最終總積分頒獎台！</button>`;
           } else {
-            nextBtnHtml = `<button id="btnGoGrabReveal" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-500 to-orange-500 text-white font-black text-lg shadow-lg btn-press">🔮 揭曉重頭戲：選擇寶寶抓周結果！</button>`;
+            nextBtnHtml = `<button id="btnGoGrabReveal" class="w-full py-4 rounded-2xl festive-banner text-white font-black text-lg shadow-lg btn-press">🔮 揭曉重頭戲：選擇寶寶抓周結果！</button>`;
           }
 
           stage.innerHTML = `
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-pop">
-              <div class="lg:col-span-7 bg-white rounded-3xl p-6 card-shadow border border-amber-100 space-y-6">
+              <div class="lg:col-span-7 festive-card rounded-3xl p-6 space-y-6">
                 <div>
-                  <span class="text-xs font-black text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full">正確答案揭曉</span>
-                  <h2 class="text-xl sm:text-2xl font-black text-gray-900 mt-2">${escapeHtml(qObj.q)}</h2>
+                  <span class="text-xs sm:text-sm font-black text-emerald-800 bg-emerald-100 px-3.5 py-1 rounded-full">正確答案揭曉</span>
+                  <h2 class="text-xl sm:text-2xl font-black text-[#261C15] mt-2">${escapeHtml(qObj.q)}</h2>
                 </div>
 
-                <div class="grid gap-3 items-end h-44 pt-6 px-2 border-b border-gray-200" style="grid-template-columns: repeat(${optCount}, minmax(0, 1fr));">
+                <div class="grid gap-3 items-end h-44 pt-6 px-2 border-b border-amber-100" style="grid-template-columns: repeat(${optCount}, minmax(0, 1fr));">
                   ${Array.from({ length: optCount }, (_, i) => {
                     const pct = Math.round((counts[i] / maxCount) * 100);
                     const isRight = i === correctIdx;
                     return `
                       <div class="flex flex-col items-center h-full justify-end">
-                        <span class="text-xs sm:text-sm font-black mb-1 ${isRight ? "text-emerald-600" : "text-gray-500"}">${counts[i]} 人 ${isRight ? "✔" : ""}</span>
-                        <div class="w-full rounded-t-xl ${colors[i % colors.length]} ${isRight ? "ring-4 ring-emerald-300" : "opacity-45"} transition-all" style="height: ${Math.max(12, pct)}%"></div>
+                        <span class="text-xs sm:text-sm font-black mb-1 ${isRight ? "text-emerald-700" : "text-gray-500"}">${counts[i]} 人 ${isRight ? "✔" : ""}</span>
+                        <div class="w-full rounded-t-xl ${colors[i % colors.length]} ${isRight ? "ring-4 ring-emerald-300" : "opacity-40"} transition-all" style="height: ${Math.max(12, pct)}%"></div>
                       </div>
                     `;
                   }).join("")}
@@ -638,7 +646,7 @@
                   ${qObj.options.map((opt, i) => {
                     const isRight = i === correctIdx;
                     return `
-                      <div class="p-3 rounded-2xl border-2 flex items-center justify-between ${isRight ? "border-emerald-500 bg-emerald-50 font-black text-emerald-950" : "border-gray-100 bg-gray-50 text-gray-400"}">
+                      <div class="p-3.5 rounded-2xl border-2 flex items-center justify-between ${isRight ? "border-emerald-500 bg-emerald-50 font-black text-emerald-950" : "border-stone-100 bg-stone-50 text-gray-400"}">
                         <span>${shapes[i % shapes.length]} ${escapeHtml(opt)}</span>
                         ${isRight ? `<span class="text-emerald-600 text-lg">✅</span>` : ""}
                       </div>
@@ -647,24 +655,24 @@
                 </div>
               </div>
 
-              <div class="lg:col-span-5 bg-white rounded-3xl p-6 card-shadow border border-amber-100 flex flex-col justify-between">
+              <div class="lg:col-span-5 festive-card rounded-3xl p-6 flex flex-col justify-between">
                 <div>
-                  <h3 class="text-lg font-black text-gray-900 mb-3">🏆 目前積分排行榜 (Top 5)</h3>
+                  <h3 class="text-xl font-black text-[#261C15] mb-3.5">🏆 目前積分排行榜 (Top 5)</h3>
                   <div class="space-y-2.5">
                     ${ranked.map((p, idx) => `
-                      <div class="flex items-center justify-between bg-amber-50/70 px-4 py-2.5 rounded-2xl border border-amber-100">
-                        <div class="flex items-center gap-2.5">
-                          <span class="w-6 h-6 rounded-full bg-amber-500 text-white text-xs font-black flex items-center justify-center">${idx + 1}</span>
-                          <span class="text-xl">${escapeHtml(p.avatar || "🐻")}</span>
-                          <span class="font-bold text-gray-900">${escapeHtml(p.name)}</span>
+                      <div class="flex items-center justify-between bg-amber-50/80 px-4 py-3 rounded-2xl border border-amber-200/70">
+                        <div class="flex items-center gap-3">
+                          <span class="w-7 h-7 rounded-full bg-amber-500 text-white text-xs font-black flex items-center justify-center">${idx + 1}</span>
+                          <span class="text-2xl">${escapeHtml(p.avatar || "🐻")}</span>
+                          <span class="font-black text-base sm:text-lg text-[#261C15]">${escapeHtml(p.name)}</span>
                         </div>
-                        <span class="font-black text-orange-600">${p.score || 0} 分</span>
+                        <span class="font-black text-lg text-[#D94E34]">${p.score || 0} 分</span>
                       </div>
                     `).join("")}
                   </div>
                 </div>
 
-                <div class="pt-5 mt-4 border-t border-gray-100">
+                <div class="pt-5 mt-4 border-t border-amber-100">
                   ${nextBtnHtml}
                 </div>
               </div>
@@ -702,12 +710,12 @@
 
         stage.innerHTML = `
           <div class="space-y-6 animate-pop">
-            <div class="bg-white rounded-3xl p-6 card-shadow border border-amber-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="festive-card rounded-3xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <span class="text-xs font-black px-3 py-1 rounded-full bg-rose-100 text-rose-800">🔮 押寶開獎結算</span>
-                <h2 class="text-2xl sm:text-3xl font-black text-gray-900 mt-2">寶寶抓到了什麼？（可複選多項開獎）</h2>
+                <span class="text-xs sm:text-sm font-black px-3.5 py-1 rounded-full bg-rose-100 text-rose-800">🔮 押寶開獎結算</span>
+                <h2 class="text-2xl sm:text-3xl font-black text-[#261C15] mt-2">寶寶抓到了什麼？（可複選多項開獎）</h2>
               </div>
-              <button id="btnSettleWinnersFinal" class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black shadow-lg btn-press">
+              <button id="btnSettleWinnersFinal" class="px-6 py-4 rounded-2xl festive-banner text-white font-black text-base shadow-lg btn-press">
                 🎉 確認開獎並公布最終總冠軍！
               </button>
             </div>
@@ -717,19 +725,19 @@
                 const st = stats[it.id] || { count: 0, total: 0, bettors: [] };
                 const isSelected = selectedWinningIds.has(it.id);
                 return `
-                  <div data-win-id="${it.id}" class="win-item-card cursor-pointer rounded-3xl p-5 border-4 transition text-center space-y-2 ${
+                  <div data-win-id="${it.id}" class="win-item-card cursor-pointer rounded-3xl p-5 border-4 transition text-center space-y-2.5 ${
                     isSelected
-                      ? "border-rose-500 bg-rose-50 shadow-lg scale-[1.02]"
-                      : "border-white bg-white card-shadow hover:border-amber-300"
+                      ? "border-[#D94E34] bg-rose-50 shadow-lg scale-[1.02]"
+                      : "border-[#F0DFC8] bg-[#FFFDF9] hover:border-amber-400 shadow-sm"
                   }">
                     <div class="text-5xl animate-float">${escapeHtml(it.icon)}</div>
-                    <div class="font-black text-xl text-gray-900">${escapeHtml(it.name)}</div>
+                    <div class="font-black text-xl text-[#261C15]">${escapeHtml(it.name)}</div>
                     ${!hideOdds ? `<div class="inline-block text-xs font-black bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">賠率 ${it.odds}x</div>` : ""}
-                    <div class="text-xs font-bold text-orange-600">${st.count} 人看好（共 ${st.total} 分）</div>
-                    <div class="flex flex-wrap justify-center gap-1 pt-1">
-                      ${st.bettors.map(b => `<span class="text-[11px] bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded font-bold">${escapeHtml(b.avatar)} ${escapeHtml(b.name)}</span>`).join("")}
+                    <div class="text-sm font-black text-[#D94E34]">${st.count} 人看好（共 ${st.total} 分）</div>
+                    <div class="flex flex-wrap justify-center gap-1.5 pt-1">
+                      ${st.bettors.map(b => `<span class="text-xs sm:text-sm bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg font-bold">${escapeHtml(b.avatar)} ${escapeHtml(b.name)}</span>`).join("")}
                     </div>
-                    <div class="pt-1 text-xs font-black ${isSelected ? "text-rose-600" : "text-gray-400"}">
+                    <div class="pt-1 text-xs sm:text-sm font-black ${isSelected ? "text-[#D94E34]" : "text-gray-400"}">
                       ${isSelected ? "✅ 已選為中獎物品" : "點擊選取"}
                     </div>
                   </div>
@@ -774,11 +782,11 @@
         stage.innerHTML = `
           <div class="space-y-6 animate-pop">
             ${winObjs.length > 0 ? `
-              <div class="bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-3xl p-6 text-center shadow-xl space-y-2">
-                <div class="text-sm font-black uppercase tracking-widest opacity-90">🎊 抓周正式開獎結果 🎊</div>
+              <div class="festive-banner text-white rounded-3xl p-6 text-center shadow-xl space-y-2.5">
+                <div class="text-sm sm:text-base font-black uppercase tracking-widest opacity-95">🎊 抓周正式開獎結果 🎊</div>
                 <div class="flex flex-wrap justify-center gap-3 pt-1">
                   ${winObjs.map(w => `
-                    <span class="bg-white text-gray-900 px-5 py-2 rounded-2xl font-black text-2xl shadow">
+                    <span class="bg-white text-[#261C15] px-6 py-2.5 rounded-2xl font-black text-2xl sm:text-3xl shadow">
                       ${escapeHtml(w.icon)} ${escapeHtml(w.name)}
                     </span>
                   `).join("")}
@@ -786,21 +794,21 @@
               </div>
             ` : ""}
 
-            <div class="bg-white rounded-3xl p-6 card-shadow border border-amber-100">
-              <h3 class="text-xl font-black text-gray-900 mb-4 text-center">🏆 最終總積分榮譽榜</h3>
+            <div class="festive-card rounded-3xl p-6 sm:p-8">
+              <h3 class="text-2xl font-black text-[#261C15] mb-5 text-center">🏆 最終總積分榮譽榜</h3>
               <div class="max-w-2xl mx-auto space-y-3">
                 ${ranked.map((p, idx) => {
                   const medals = ["🥇", "🥈", "🥉"];
                   return `
-                    <div class="flex items-center justify-between px-5 py-3.5 rounded-2xl border ${
-                      idx === 0 ? "bg-amber-100/80 border-amber-400 scale-[1.02]" : "bg-gray-50 border-gray-200"
+                    <div class="flex items-center justify-between px-5 py-4 rounded-2xl border-2 ${
+                      idx === 0 ? "bg-amber-100/90 border-amber-400 scale-[1.02] shadow-sm" : "bg-amber-50/40 border-amber-100"
                     }">
-                      <div class="flex items-center gap-3">
+                      <div class="flex items-center gap-3.5">
                         <span class="text-2xl font-black w-8 text-center">${medals[idx] || idx + 1}</span>
-                        <span class="text-2xl">${escapeHtml(p.avatar || "🐻")}</span>
-                        <span class="font-black text-lg text-gray-900">${escapeHtml(p.name)}</span>
+                        <span class="text-3xl">${escapeHtml(p.avatar || "🐻")}</span>
+                        <span class="font-black text-xl text-[#261C15]">${escapeHtml(p.name)}</span>
                       </div>
-                      <span class="font-black text-xl text-orange-600">${p.score || 0} 分</span>
+                      <span class="font-black text-2xl text-[#D94E34]">${p.score || 0} 分</span>
                     </div>
                   `;
                 }).join("")}

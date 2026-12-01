@@ -7,22 +7,22 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="./css/style.css" />
 </head>
-<body class="min-h-screen flex flex-col bg-amber-50/70 select-none">
+<body class="min-h-screen flex flex-col select-none">
 
   <!-- 頂部迷你資訊列 -->
-  <header class="bg-white border-b border-amber-100 px-4 py-2.5 flex items-center justify-between">
+  <header class="festive-header px-4 py-3 flex items-center justify-between">
     <div class="flex items-center gap-2">
-      <span id="headerAvatar" class="text-xl">👶</span>
-      <span id="headerName" class="font-black text-sm text-gray-900">抓周派對</span>
+      <span id="headerAvatar" class="text-2xl">👶</span>
+      <span id="headerName" class="font-black text-base text-[#261C15]">抓周派對</span>
     </div>
-    <div class="bg-amber-100 text-amber-950 font-black text-xs px-3 py-1 rounded-full">
-      目前積分：<span id="headerScore">1000</span>
+    <div class="bg-amber-100 border border-amber-300 text-amber-950 font-black text-sm px-3.5 py-1 rounded-full">
+      積分：<span id="headerScore" class="text-[#D94E34]">1000</span>
     </div>
   </header>
 
   <!-- 手機互動主區域 -->
   <main id="app" class="flex-1 max-w-md w-full mx-auto p-4 flex flex-col justify-center">
-    <div class="text-center text-gray-500 font-bold">連線中...</div>
+    <div class="text-center text-gray-500 font-bold text-base">連線中...</div>
   </main>
 
   <script type="module">
@@ -35,7 +35,7 @@
     const appEl = document.getElementById("app");
     if (!isFirebaseConfigured()) {
       appEl.innerHTML = `
-        <div class="bg-white rounded-3xl p-6 text-center card-shadow space-y-3">
+        <div class="festive-card rounded-3xl p-6 text-center space-y-3">
           <div class="text-4xl">⚠️</div>
           <h2 class="text-lg font-black">系統尚未完成 Firebase 設定</h2>
           <p class="text-xs text-gray-500">請主辦人先設定 js/firebase-config.js 後再重新整理。</p>
@@ -49,7 +49,7 @@
     const db = getDatabase(app);
 
     const params = new URLSearchParams(window.location.search);
-    let roomId = (params.get("room") || "").toUpperCase();
+    let roomId = (params.get("room") || "").trim();
     let guestUid = null;
     let roomData = null;
     let selectedAvatar = localStorage.getItem("zz_guest_avatar") || AVATARS[Math.floor(Math.random() * AVATARS.length)];
@@ -73,24 +73,24 @@
 
     function renderRoomCodePrompt() {
       appEl.innerHTML = `
-        <div class="bg-white rounded-3xl p-6 card-shadow border border-amber-100 space-y-4 animate-pop">
+        <div class="festive-card rounded-3xl p-7 space-y-5 animate-pop">
           <div class="text-center">
-            <div class="text-4xl mb-2">👶</div>
-            <h1 class="text-xl font-black text-gray-900">輸入派對房號</h1>
-            <p class="text-xs text-gray-500 mt-1">請看大螢幕上的 6 碼英文數字代碼</p>
+            <div class="text-5xl mb-2">👶</div>
+            <h1 class="text-2xl font-black text-[#261C15]">輸入 6 位數字房號</h1>
+            <p class="text-sm text-gray-500 mt-1">請看大螢幕上的 6 碼數字代碼</p>
           </div>
-          <input id="inputRoomCode" type="text" maxlength="6"
-            class="w-full text-center text-2xl font-black tracking-widest uppercase bg-amber-50 border-2 border-amber-300 rounded-2xl py-3 focus:outline-none focus:border-amber-500"
-            placeholder="例如：BABY88" />
-          <button id="btnJoinRoomCode" class="w-full py-3.5 rounded-2xl bg-amber-500 text-white font-black text-base shadow-md btn-press">
+          <input id="inputRoomCode" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="6"
+            class="w-full text-center text-3xl font-black tracking-[0.2em] tabular-nums bg-amber-50 border-2 border-amber-300 rounded-2xl py-4 focus:outline-none focus:border-[#D94E34]"
+            placeholder="例如：881688" />
+          <button id="btnJoinRoomCode" class="w-full py-4 rounded-2xl festive-banner text-white font-black text-lg shadow-md btn-press">
             下一步 →
           </button>
         </div>
       `;
       document.getElementById("btnJoinRoomCode").onclick = () => {
-        const code = document.getElementById("inputRoomCode").value.trim().toUpperCase();
+        const code = document.getElementById("inputRoomCode").value.replace(/\D/g, "").trim();
         if (code.length < 4) {
-          alert("請輸入正確房號！");
+          alert("請輸入大螢幕上的 6 位數字房號！");
           return;
         }
         roomId = code;
@@ -102,10 +102,10 @@
       onValue(ref(db, `rooms/${code}`), (snap) => {
         if (!snap.exists()) {
           appEl.innerHTML = `
-            <div class="bg-white rounded-3xl p-6 text-center card-shadow space-y-4">
-              <div class="text-4xl">🔍</div>
-              <h2 class="text-lg font-black">找不到房號 ${escapeHtml(code)}</h2>
-              <button onclick="location.href='./guest.html'" class="px-5 py-2.5 rounded-xl bg-amber-500 text-white font-bold text-sm">重新輸入房號</button>
+            <div class="festive-card rounded-3xl p-6 text-center space-y-4">
+              <div class="text-5xl">🔍</div>
+              <h2 class="text-xl font-black">找不到房號 ${escapeHtml(code)}</h2>
+              <button onclick="location.href='./guest.html'" class="px-6 py-3 rounded-2xl festive-banner text-white font-bold text-base">重新輸入房號</button>
             </div>
           `;
           return;
@@ -130,16 +130,16 @@
       const savedName = localStorage.getItem("zz_guest_name") || "";
 
       appEl.innerHTML = `
-        <div class="bg-white rounded-3xl p-6 card-shadow border border-amber-100 space-y-5 animate-pop">
+        <div class="festive-card rounded-3xl p-6 space-y-5 animate-pop">
           <div class="text-center">
-            <span class="text-xs font-bold bg-amber-100 text-amber-900 px-3 py-1 rounded-full">房號：${roomId}</span>
-            <h1 class="text-xl font-black text-gray-900 mt-2">${escapeHtml(roomData.meta?.title || "週歲抓周派對")}</h1>
-            <p class="text-xs text-gray-500 mt-1">選個可愛頭像、輸入稱呼即可領取 1,000 籌碼進場！</p>
+            <span class="text-xs font-black bg-amber-100 text-amber-950 px-3.5 py-1 rounded-full">房號：${escapeHtml(roomId)}</span>
+            <h1 class="text-2xl font-black text-[#261C15] mt-2">${escapeHtml(roomData.meta?.title || "週歲抓周派對")}</h1>
+            <p class="text-sm text-gray-500 mt-1">選個頭像、輸入稱呼即可領取 1,000 籌碼！</p>
           </div>
 
           <div>
-            <div class="text-xs font-bold text-gray-500 mb-2 text-center">點擊切換動物頭像</div>
-            <div id="avatarPicker" class="grid grid-cols-8 gap-1.5 bg-amber-50/70 p-2.5 rounded-2xl border border-amber-100">
+            <div class="text-xs font-bold text-gray-500 mb-2 text-center">點擊選擇可愛頭像</div>
+            <div id="avatarPicker" class="grid grid-cols-8 gap-1.5 bg-amber-50/80 p-2.5 rounded-2xl border border-amber-200/70">
               ${AVATARS.map(av => `
                 <button type="button" data-av="${av}" class="av-btn text-2xl p-1 rounded-xl transition ${av === selectedAvatar ? "bg-amber-400 scale-110 shadow" : "opacity-75"}">
                   ${av}
@@ -150,11 +150,11 @@
 
           <div>
             <input id="inputNickname" type="text" maxlength="10" value="${escapeHtml(savedName)}"
-              class="w-full text-center text-lg font-black bg-gray-50 border-2 border-gray-200 rounded-2xl py-3 px-4 focus:outline-none focus:border-amber-500"
-              placeholder="輸入暱稱（如：二舅公、小美阿姨）" />
+              class="w-full text-center text-xl font-black bg-amber-50/50 border-2 border-amber-300 rounded-2xl py-3.5 px-4 focus:outline-none focus:border-[#D94E34]"
+              placeholder="輸入稱呼（如：二舅公、阿嬤）" />
           </div>
 
-          <button id="btnEnterGame" class="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black text-lg shadow-lg btn-press">
+          <button id="btnEnterGame" class="w-full py-4 rounded-2xl festive-banner text-white font-black text-xl shadow-lg btn-press">
             🎉 加入派對並開始押寶
           </button>
         </div>
@@ -171,7 +171,7 @@
       document.getElementById("btnEnterGame").onclick = async () => {
         const name = document.getElementById("inputNickname").value.trim();
         if (!name) {
-          alert("請輸入你的暱稱喔！");
+          alert("請輸入你的稱呼喔！");
           return;
         }
         localStorage.setItem("zz_guest_name", name);
@@ -202,15 +202,15 @@
           lastViewKey = viewKey;
           const item = (roomData.items || []).find(i => i.id === existingBet.itemId);
           appEl.innerHTML = `
-            <div class="bg-white rounded-3xl p-7 text-center card-shadow border border-amber-200 space-y-4 animate-pop">
-              <div class="text-xs font-black bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full inline-block">✅ 押寶完成（大螢幕已同步顯示）</div>
+            <div class="festive-card rounded-3xl p-7 text-center space-y-4 animate-pop">
+              <div class="text-sm font-black bg-emerald-100 text-emerald-900 px-3.5 py-1 rounded-full inline-block">✅ 押寶完成（大螢幕已同步顯示）</div>
               <div class="text-6xl animate-float">${escapeHtml(item?.icon || "🎁")}</div>
-              <h2 class="text-xl font-black text-gray-900">你看好「${escapeHtml(item?.name || "")}」</h2>
-              <p class="text-sm text-gray-600">
-                下注籌碼：<strong class="text-orange-600">${existingBet.amount} 分</strong>
+              <h2 class="text-2xl font-black text-[#261C15]">你看好「${escapeHtml(item?.name || "")}」</h2>
+              <p class="text-base text-gray-600">
+                下注籌碼：<strong class="text-[#D94E34]">${existingBet.amount} 分</strong>
                 ${!hideOdds ? `（賠率 ${item?.odds || 2}x）` : ""}
               </p>
-              <button id="btnChangeBet" class="text-xs text-gray-500 underline font-bold pt-2">趁還沒截止，我想改押別項</button>
+              <button id="btnChangeBet" class="text-sm text-gray-500 underline font-bold pt-2">趁還沒截止，我想改押別項</button>
             </div>
           `;
           document.getElementById("btnChangeBet").onclick = () => {
@@ -234,13 +234,13 @@
         const item = existingBet && (roomData.items || []).find(i => i.id === existingBet.itemId);
 
         appEl.innerHTML = `
-          <div class="bg-white rounded-3xl p-8 text-center card-shadow border border-amber-200 space-y-4 animate-pop">
+          <div class="festive-card rounded-3xl p-8 text-center space-y-4 animate-pop">
             <div class="text-5xl">🔒</div>
-            <h2 class="text-xl font-black text-gray-900">押寶已截止！</h2>
-            <p class="text-sm text-gray-600">
+            <h2 class="text-2xl font-black text-[#261C15]">押寶已截止！</h2>
+            <p class="text-base text-gray-600">
               ${item ? `你押注了 <strong>${escapeHtml(item.icon)} ${escapeHtml(item.name)}</strong>（${existingBet.amount} 分）` : "你本輪未下注"}
             </p>
-            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs font-bold text-amber-900">
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm font-bold text-amber-950">
               請看大螢幕！準備迎接抓周開獎或問答搶分！👶✨
             </div>
           </div>
@@ -255,15 +255,15 @@
         const won = bRes?.won;
 
         appEl.innerHTML = `
-          <div class="bg-white rounded-3xl p-7 text-center card-shadow border-2 ${won ? "border-amber-400" : "border-gray-200"} space-y-4 animate-pop">
+          <div class="festive-card rounded-3xl p-7 text-center border-2 ${won ? "border-amber-400" : "border-[#F0DFC8]"} space-y-4 animate-pop">
             <div class="text-6xl">${won ? "🎉" : "💪"}</div>
-            <h2 class="text-2xl font-black text-gray-900">${won ? "神預測命中！" : "差一點點！"}</h2>
-            ${bRes?.betItemName ? `<p class="text-sm text-gray-600">你的預測：<strong>${escapeHtml(bRes.betItemName)}</strong> ${won ? `（贏得 +${bRes.payout} 分！）` : "（未命中，接下來靠問答追分！）"}</p>` : ""}
+            <h2 class="text-2xl font-black text-[#261C15]">${won ? "神預測命中！" : "差一點點！"}</h2>
+            ${bRes?.betItemName ? `<p class="text-base text-gray-600">你的預測：<strong>${escapeHtml(bRes.betItemName)}</strong> ${won ? `（贏得 +${bRes.payout} 分！）` : "（未命中，接下來靠問答追分！）"}</p>` : ""}
             <div class="bg-amber-50 rounded-2xl p-4 border border-amber-200">
-              <div class="text-xs font-bold text-amber-800">目前總積分</div>
-              <div class="text-4xl font-black text-orange-600 mt-1">${me.score ?? 1000} 分</div>
+              <div class="text-xs font-bold text-amber-900">目前總積分</div>
+              <div class="text-4xl font-black text-[#D94E34] mt-1">${me.score ?? 1000} 分</div>
             </div>
-            <p class="text-xs text-gray-500">準備進入第二階段：問答搶分賽！</p>
+            <p class="text-sm text-gray-500">準備進入第二階段：問答搶分賽！</p>
           </div>
         `;
         return;
@@ -277,10 +277,10 @@
 
         if (myAns) {
           appEl.innerHTML = `
-            <div class="bg-white rounded-3xl p-8 text-center card-shadow border border-amber-100 space-y-4 animate-pop">
+            <div class="festive-card rounded-3xl p-8 text-center space-y-4 animate-pop">
               <div class="text-5xl">⚡</div>
-              <h2 class="text-xl font-black text-gray-900">已送出答案！</h2>
-              <p class="text-sm text-gray-500">手速越快分數越高，等待大螢幕揭曉正解...</p>
+              <h2 class="text-2xl font-black text-[#261C15]">已送出答案！</h2>
+              <p class="text-base text-gray-500">手速越快分數越高，等待大螢幕揭曉正解...</p>
             </div>
           `;
           return;
@@ -292,20 +292,20 @@
         const shapes = ["▲", "◆", "●", "■", "★", "✚"];
         const btnGridClass = optLen === 2 ? "grid-cols-2 gap-3" : (optLen >= 5 ? "grid-cols-1 gap-2.5" : "grid-cols-1 gap-3");
         const btnLayoutClass = optLen === 2
-          ? "py-10 px-4 flex-col justify-center text-center"
-          : (optLen >= 5 ? "p-3.5 flex-row text-left" : "p-5 flex-row text-left");
+          ? "py-12 px-4 flex-col justify-center text-center"
+          : (optLen >= 5 ? "p-4 flex-row text-left" : "p-5 flex-row text-left");
 
         appEl.innerHTML = `
           <div class="space-y-4 animate-pop">
-            <div class="bg-white rounded-2xl p-4 text-center shadow-sm border border-amber-100">
-              <span class="text-xs font-black text-amber-700">第 ${qIndex + 1} 題</span>
-              <h2 class="text-base font-black text-gray-900 mt-1">${escapeHtml(qObj.q)}</h2>
+            <div class="festive-card rounded-2xl p-4 text-center">
+              <span class="text-xs font-black text-amber-800">第 ${qIndex + 1} 題</span>
+              <h2 class="text-lg font-black text-[#261C15] mt-1">${escapeHtml(qObj.q)}</h2>
             </div>
             <div class="grid ${btnGridClass}">
               ${qObj.options.map((opt, idx) => `
                 <button data-choice="${idx}" class="ans-btn ${colors[idx % colors.length]} text-white rounded-2xl ${btnLayoutClass} flex items-center gap-3 shadow-md btn-press">
                   <span class="text-2xl opacity-90 shrink-0">${shapes[idx % shapes.length]}</span>
-                  <span class="text-lg font-black leading-snug">${escapeHtml(opt)}</span>
+                  <span class="text-xl font-black leading-snug">${escapeHtml(opt)}</span>
                 </button>
               `).join("")}
             </div>
@@ -338,11 +338,11 @@
           <div class="rounded-3xl p-8 text-center text-white shadow-xl space-y-4 animate-pop ${isCorrect ? "bg-emerald-600" : "bg-rose-600"}">
             <div class="text-6xl">${isCorrect ? "🎉" : "😅"}</div>
             <h2 class="text-2xl font-black">${isCorrect ? "太神啦！答對了！" : "差一點點！下次再搶"}</h2>
-            <div class="bg-black/20 rounded-2xl py-3 px-4 inline-block">
-              <div class="text-xs opacity-80">本題獲得積分</div>
+            <div class="bg-black/20 rounded-2xl py-3 px-5 inline-block">
+              <div class="text-xs opacity-85">本題獲得積分</div>
               <div class="text-3xl font-black">+${earned} 分</div>
             </div>
-            <p class="text-xs opacity-90 pt-2">請看大螢幕目前排行榜！</p>
+            <p class="text-sm opacity-90 pt-2">請看大螢幕目前排行榜！</p>
           </div>
         `;
         return;
@@ -355,13 +355,13 @@
         const item = existingBet && (roomData.items || []).find(i => i.id === existingBet.itemId);
 
         appEl.innerHTML = `
-          <div class="bg-white rounded-3xl p-8 text-center card-shadow border border-amber-200 space-y-4 animate-pop">
+          <div class="festive-card rounded-3xl p-8 text-center space-y-4 animate-pop">
             <div class="text-5xl animate-float">🔮</div>
-            <h2 class="text-xl font-black text-gray-900">準備揭曉抓周開獎！</h2>
-            <p class="text-sm text-gray-600">
+            <h2 class="text-2xl font-black text-[#261C15]">準備揭曉抓周開獎！</h2>
+            <p class="text-base text-gray-600">
               ${item ? `你稍早押注了 <strong>${escapeHtml(item.icon)} ${escapeHtml(item.name)}</strong>（${existingBet.amount} 分）` : "你稍早未下注"}
             </p>
-            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs font-bold text-amber-900">
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm font-bold text-amber-950">
               快看現場寶寶抓了哪一樣寶物，馬上結算最終總冠軍！👶✨
             </div>
           </div>
@@ -376,15 +376,15 @@
         const won = bRes?.won;
 
         appEl.innerHTML = `
-          <div class="bg-white rounded-3xl p-7 text-center card-shadow border-2 ${won ? "border-amber-400" : "border-gray-200"} space-y-4 animate-pop">
+          <div class="festive-card rounded-3xl p-7 text-center border-2 ${won ? "border-amber-400" : "border-[#F0DFC8]"} space-y-4 animate-pop">
             <div class="text-6xl">${won ? "🏆" : "🎈"}</div>
-            <h2 class="text-2xl font-black text-gray-900">${won ? "神預測命中！" : "感謝參與抓周同樂！"}</h2>
-            ${bRes?.betItemName ? `<p class="text-sm text-gray-600">你的押寶預測：<strong>${escapeHtml(bRes.betItemName)}</strong> ${won ? `（贏得 +${bRes.payout} 分！）` : "（未命中）"}</p>` : ""}
+            <h2 class="text-2xl font-black text-[#261C15]">${won ? "神預測命中！" : "感謝參與抓周同樂！"}</h2>
+            ${bRes?.betItemName ? `<p class="text-base text-gray-600">你的押寶預測：<strong>${escapeHtml(bRes.betItemName)}</strong> ${won ? `（贏得 +${bRes.payout} 分！）` : "（未命中）"}</p>` : ""}
             <div class="bg-amber-50 rounded-2xl p-4 border border-amber-200">
-              <div class="text-xs font-bold text-amber-800">你的最終總積分</div>
-              <div class="text-4xl font-black text-orange-600 mt-1">${me.score ?? 1000} 分</div>
+              <div class="text-xs font-bold text-amber-900">你的最終總積分</div>
+              <div class="text-4xl font-black text-[#D94E34] mt-1">${me.score ?? 1000} 分</div>
             </div>
-            <p class="text-xs text-gray-400">請看大螢幕最終頒獎台名單！</p>
+            <p class="text-sm text-gray-400">請看大螢幕最終頒獎台名單！</p>
           </div>
         `;
       }
@@ -396,39 +396,39 @@
       betAmount = Math.min(bankroll, 500);
 
       appEl.innerHTML = `
-        <div class="bg-white rounded-3xl p-5 card-shadow border border-amber-200 space-y-4 animate-pop">
+        <div class="festive-card rounded-3xl p-5 space-y-4 animate-pop">
           <div class="text-center">
-            <span class="text-xs font-black bg-rose-100 text-rose-800 px-3 py-1 rounded-full">🔮 第一階段：抓周神預測</span>
-            <h2 class="text-lg font-black text-gray-900 mt-1.5">猜猜寶寶會抓哪一樣？</h2>
-            <p class="text-xs text-gray-500">可用籌碼：<strong class="text-amber-700">${bankroll} 分</strong></p>
+            <span class="text-xs font-black bg-amber-100 text-amber-900 px-3.5 py-1 rounded-full">🔮 第一階段：抓周神預測</span>
+            <h2 class="text-xl font-black text-[#261C15] mt-1.5">猜猜寶寶會抓哪一樣？</h2>
+            <p class="text-sm text-gray-500">可用籌碼：<strong class="text-[#D94E34]">${bankroll} 分</strong></p>
           </div>
 
           <div class="grid grid-cols-2 gap-2.5 max-h-[42vh] overflow-y-auto p-1">
             ${items.map(it => `
-              <button type="button" data-bet-id="${it.id}" class="bet-opt rounded-2xl p-3 border-2 text-center transition ${
-                selectedBetItem === it.id ? "border-amber-500 bg-amber-50 shadow-sm" : "border-gray-200 bg-gray-50"
+              <button type="button" data-bet-id="${it.id}" class="bet-opt rounded-2xl p-3.5 border-2 text-center transition ${
+                selectedBetItem === it.id ? "border-[#D94E34] bg-amber-50 shadow-sm" : "border-stone-200 bg-white"
               }">
-                <div class="text-3xl">${escapeHtml(it.icon)}</div>
-                <div class="font-black text-sm text-gray-900 mt-1">${escapeHtml(it.name)}</div>
-                ${!hideOdds ? `<div class="text-[11px] font-bold text-amber-700">賠率 ${it.odds}x</div>` : ""}
+                <div class="text-4xl">${escapeHtml(it.icon)}</div>
+                <div class="font-black text-base text-[#261C15] mt-1">${escapeHtml(it.name)}</div>
+                ${!hideOdds ? `<div class="text-xs font-bold text-amber-700">賠率 ${it.odds}x</div>` : ""}
               </button>
             `).join("")}
           </div>
 
-          <div class="bg-amber-50/80 rounded-2xl p-3 border border-amber-200 space-y-2">
-            <div class="flex justify-between text-xs font-black text-amber-950">
+          <div class="bg-amber-50/90 rounded-2xl p-3.5 border border-amber-200 space-y-2">
+            <div class="flex justify-between text-sm font-black text-amber-950">
               <span>押注分數：</span>
-              <span id="betAmountDisplay" class="text-orange-600 text-base">${betAmount} 分</span>
+              <span id="betAmountDisplay" class="text-[#D94E34] text-lg">${betAmount} 分</span>
             </div>
-            <div class="grid grid-cols-4 gap-1.5">
-              <button type="button" data-amt="200" class="amt-btn bg-white border border-amber-300 rounded-xl py-1.5 text-xs font-black">200</button>
-              <button type="button" data-amt="500" class="amt-btn bg-white border border-amber-300 rounded-xl py-1.5 text-xs font-black">500</button>
-              <button type="button" data-amt="${Math.floor(bankroll / 2)}" class="amt-btn bg-white border border-amber-300 rounded-xl py-1.5 text-xs font-black">一半</button>
-              <button type="button" data-amt="${bankroll}" class="amt-btn bg-amber-500 text-white rounded-xl py-1.5 text-xs font-black">ALL IN</button>
+            <div class="grid grid-cols-4 gap-2">
+              <button type="button" data-amt="200" class="amt-btn bg-white border border-amber-300 rounded-xl py-2 text-sm font-black">200</button>
+              <button type="button" data-amt="500" class="amt-btn bg-white border border-amber-300 rounded-xl py-2 text-sm font-black">500</button>
+              <button type="button" data-amt="${Math.floor(bankroll / 2)}" class="amt-btn bg-white border border-amber-300 rounded-xl py-2 text-sm font-black">一半</button>
+              <button type="button" data-amt="${bankroll}" class="amt-btn bg-amber-500 text-white rounded-xl py-2 text-sm font-black">ALL IN</button>
             </div>
           </div>
 
-          <button id="btnConfirmBet" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-500 to-orange-500 text-white font-black text-base shadow-lg btn-press">
+          <button id="btnConfirmBet" class="w-full py-4 rounded-2xl festive-banner text-white font-black text-lg shadow-lg btn-press">
             🎯 確認押寶送出
           </button>
         </div>
@@ -438,8 +438,8 @@
         btn.onclick = () => {
           selectedBetItem = btn.dataset.betId;
           document.querySelectorAll(".bet-opt").forEach(b => {
-            b.className = `bet-opt rounded-2xl p-3 border-2 text-center transition ${
-              b.dataset.betId === selectedBetItem ? "border-amber-500 bg-amber-50 shadow-sm" : "border-gray-200 bg-gray-50"
+            b.className = `bet-opt rounded-2xl p-3.5 border-2 text-center transition ${
+              b.dataset.betId === selectedBetItem ? "border-[#D94E34] bg-amber-50 shadow-sm" : "border-stone-200 bg-white"
             }`;
           });
         };
