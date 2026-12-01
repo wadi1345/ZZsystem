@@ -133,6 +133,10 @@
           <p class="text-sm text-gray-600 mt-0.5">押寶結束後接續進行問答搶分，支援 2～6 選項（是非題至六選一）與線上 Google 試算表匯入。</p>
         </div>
         <div class="flex flex-wrap gap-2">
+          <a href="https://docs.google.com/spreadsheets/d/1bGVsJNOMR8JqFquOaaFi3VHJ0NRSpObHmWWngg4kszA/edit?gid=0#gid=0" target="_blank" rel="noopener noreferrer"
+            class="text-xs font-bold px-3.5 py-2 rounded-xl bg-amber-100 text-amber-950 border border-amber-300 hover:bg-amber-200 shadow-sm">
+            📋 開啟線上試算表範本
+          </a>
           <a href="./sample_questions.csv" download="抓周問答題庫範本.csv"
             class="text-xs font-bold px-3 py-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100">
             📄 下載 CSV 範本
@@ -151,8 +155,14 @@
       <!-- Google 線上試算表匯入列 -->
       <div class="bg-sky-50/70 rounded-2xl p-4 border border-sky-200/80 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs font-black text-sky-900">📊 從線上 Google 試算表 (Google Sheets) 匯入題庫</span>
-          <span class="text-[11px] text-sky-700">試算表權限請設為「知道連結的任何人均可檢視」，欄位：<code class="bg-white px-1 rounded">題目, 選項A, 選項B, 選項C, 選項D, 正解(A-F), 秒數</code>（是非題將 C、D 留空；6選1可加選項E、F欄）</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-black text-sky-900">📊 從線上 Google 試算表 (Google Sheets) 匯入題庫</span>
+            <a href="https://docs.google.com/spreadsheets/d/1bGVsJNOMR8JqFquOaaFi3VHJ0NRSpObHmWWngg4kszA/edit?gid=0#gid=0" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center gap-1 text-[11px] font-black bg-white hover:bg-sky-100 text-sky-800 border border-sky-300 px-2.5 py-0.5 rounded-lg transition">
+              🔗 點我開啟題庫範本（點選「檔案 → 建立副本」即可修改）
+            </a>
+          </div>
+          <span class="text-[11px] text-sky-700">建立副本並編輯完成後，請將共用權限設為「知道連結的任何人均可檢視」再貼上網址匯入</span>
         </div>
         <div class="flex flex-col sm:flex-row gap-2">
           <input id="googleSheetUrl" type="url"

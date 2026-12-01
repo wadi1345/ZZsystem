@@ -199,29 +199,23 @@
       }
     }
 
-    function computeBetStats(items, bets, players) {
+    function computeBetStats(items, bets) {
       const stats = {};
       items.forEach(it => {
-        stats[it.id] = { count: 0, total: 0, bettors: [] };
+        stats[it.id] = { count: 0, total: 0 };
       });
       let grandTotalBets = 0;
-      Object.entries(bets || {}).forEach(([uid, b]) => {
+      let totalBettorCount = 0;
+      Object.values(bets || {}).forEach((b) => {
         if (stats[b.itemId]) {
           const amt = Number(b.amount || 0);
           stats[b.itemId].count++;
           stats[b.itemId].total += amt;
           grandTotalBets += amt;
-          const p = players[uid];
-          if (p) {
-            stats[b.itemId].bettors.push({
-              name: p.name,
-              avatar: p.avatar || "🐻",
-              amount: amt
-            });
-          }
+          totalBettorCount++;
         }
       });
-      return { stats, grandTotalBets };
+      return { stats, grandTotalBets, totalBettorCount };
     }
 
     function renderStage() {
@@ -323,40 +317,29 @@
         if (progEl) progEl.textContent = `${betCount} / ${totalPlayers}`;
 
         const items = roomData.items || [];
-        const { stats, grandTotalBets } = computeBetStats(items, bets, players);
+        const { stats, totalBettorCount } = computeBetStats(items, bets);
         const boardEl = document.getElementById("liveItemsBoard");
         if (boardEl) {
           boardEl.innerHTML = items.map(it => {
-            const st = stats[it.id] || { count: 0, total: 0, bettors: [] };
-            const pct = grandTotalBets > 0 ? Math.round((st.total / grandTotalBets) * 100) : 0;
+            const st = stats[it.id] || { count: 0, total: 0 };
+            const pct = totalBettorCount > 0 ? Math.round((st.count / totalBettorCount) * 100) : 0;
             return `
-              <div class="festive-card rounded-3xl p-4 sm:p-5 border-2 ${st.count > 0 ? "border-amber-400" : "border-[#F0DFC8]"} flex flex-col justify-between space-y-3 transition">
+              <div class="festive-card rounded-3xl p-5 border-2 ${st.count > 0 ? "border-amber-400" : "border-[#F0DFC8]"} flex flex-col justify-between space-y-3.5 transition">
                 <div class="text-center space-y-1.5">
-                  <div class="text-5xl animate-float">${escapeHtml(it.icon)}</div>
-                  <div class="font-black text-xl text-[#261C15]">${escapeHtml(it.name)}</div>
+                  <div class="text-5xl sm:text-6xl animate-float">${escapeHtml(it.icon)}</div>
+                  <div class="font-black text-xl sm:text-2xl text-[#261C15]">${escapeHtml(it.name)}</div>
                   ${!hideOdds ? `<div class="inline-block text-xs font-black bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">賠率 ${it.odds}x</div>` : ""}
                 </div>
 
-                <div class="space-y-1.5">
-                  <div class="flex items-center justify-between text-xs sm:text-sm font-black">
-                    <span class="text-[#D94E34]">${st.count} 人看好</span>
-                    <span class="text-gray-600">${st.total} 分 (${pct}%)</span>
+                <div class="space-y-2 pt-1">
+                  <div class="text-center">
+                    <span class="inline-block bg-amber-50 border border-amber-200/80 text-[#D94E34] text-base sm:text-lg font-black px-3.5 py-1 rounded-2xl">
+                      ${st.count} 人看好
+                    </span>
                   </div>
                   <div class="w-full h-2.5 bg-amber-100/70 rounded-full overflow-hidden">
                     <div class="h-full festive-banner transition-all duration-300" style="width: ${pct}%"></div>
                   </div>
-                </div>
-
-                <div class="min-h-[34px] flex flex-wrap gap-1.5 pt-2 border-t border-amber-100">
-                  ${st.bettors.length === 0
-                    ? `<span class="text-xs text-gray-400">尚無人下注</span>`
-                    : st.bettors.map(b => `
-                        <span class="inline-flex items-center gap-1 bg-amber-50 text-[#261C15] border border-amber-200 px-2.5 py-1 rounded-xl text-xs sm:text-sm font-bold">
-                          <span class="text-base">${escapeHtml(b.avatar)}</span>
-                          <span>${escapeHtml(b.name)}</span>
-                        </span>
-                      `).join("")
-                  }
                 </div>
               </div>
             `;
@@ -379,7 +362,7 @@
         const betCount = Object.keys(bets).length;
         const totalPlayers = Object.keys(players).length;
         const items = roomData.items || [];
-        const { stats } = computeBetStats(items, bets, players);
+        const { stats } = computeBetStats(items, bets);
 
         stage.innerHTML = `
           <div class="space-y-6 animate-pop">
@@ -405,7 +388,7 @@
 
             <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
               ${items.map(it => {
-                const st = stats[it.id] || { count: 0, total: 0, bettors: [] };
+                const st = stats[it.id] || { count: 0, total: 0 };
                 const isSelected = selectedWinningIds.has(it.id);
                 return `
                   <div data-win-id="${it.id}" class="win-item-card cursor-pointer rounded-3xl p-5 border-4 transition text-center space-y-2.5 ${
@@ -416,10 +399,7 @@
                     <div class="text-5xl animate-float">${escapeHtml(it.icon)}</div>
                     <div class="font-black text-xl text-[#261C15]">${escapeHtml(it.name)}</div>
                     ${!hideOdds ? `<div class="inline-block text-xs font-black bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">賠率 ${it.odds}x</div>` : ""}
-                    <div class="text-sm font-black text-[#D94E34]">${st.count} 人看好（共 ${st.total} 分）</div>
-                    <div class="flex flex-wrap justify-center gap-1.5 pt-1">
-                      ${st.bettors.map(b => `<span class="text-xs sm:text-sm bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg font-bold">${escapeHtml(b.avatar)} ${escapeHtml(b.name)}</span>`).join("")}
-                    </div>
+                    <div class="text-base font-black text-[#D94E34]">${st.count} 人看好</div>
                     <div class="pt-1 text-xs sm:text-sm font-black ${isSelected ? "text-[#D94E34]" : "text-gray-400"}">
                       ${isSelected ? "✅ 已選為寶寶抓到的物品" : "點擊選取為中獎物品"}
                     </div>
@@ -706,7 +686,7 @@
 
         const bets = roomData.bets || {};
         const items = roomData.items || [];
-        const { stats } = computeBetStats(items, bets, players);
+        const { stats } = computeBetStats(items, bets);
 
         stage.innerHTML = `
           <div class="space-y-6 animate-pop">
@@ -722,7 +702,7 @@
 
             <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
               ${items.map(it => {
-                const st = stats[it.id] || { count: 0, total: 0, bettors: [] };
+                const st = stats[it.id] || { count: 0, total: 0 };
                 const isSelected = selectedWinningIds.has(it.id);
                 return `
                   <div data-win-id="${it.id}" class="win-item-card cursor-pointer rounded-3xl p-5 border-4 transition text-center space-y-2.5 ${
@@ -733,10 +713,7 @@
                     <div class="text-5xl animate-float">${escapeHtml(it.icon)}</div>
                     <div class="font-black text-xl text-[#261C15]">${escapeHtml(it.name)}</div>
                     ${!hideOdds ? `<div class="inline-block text-xs font-black bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">賠率 ${it.odds}x</div>` : ""}
-                    <div class="text-sm font-black text-[#D94E34]">${st.count} 人看好（共 ${st.total} 分）</div>
-                    <div class="flex flex-wrap justify-center gap-1.5 pt-1">
-                      ${st.bettors.map(b => `<span class="text-xs sm:text-sm bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg font-bold">${escapeHtml(b.avatar)} ${escapeHtml(b.name)}</span>`).join("")}
-                    </div>
+                    <div class="text-base font-black text-[#D94E34]">${st.count} 人看好</div>
                     <div class="pt-1 text-xs sm:text-sm font-black ${isSelected ? "text-[#D94E34]" : "text-gray-400"}">
                       ${isSelected ? "✅ 已選為中獎物品" : "點擊選取"}
                     </div>
