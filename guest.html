@@ -54,7 +54,6 @@
     let roomData = null;
     let selectedAvatar = localStorage.getItem("zz_guest_avatar") || AVATARS[Math.floor(Math.random() * AVATARS.length)];
     let selectedBetItem = null;
-    let betAmount = 500;
     let lastViewKey = "";
 
     signInAnonymously(auth).catch(err => {
@@ -194,7 +193,7 @@
 
       if (phase === "bet_open" || phase === "lobby") {
         const existingBet = roomData.bets && roomData.bets[guestUid];
-        const bankroll = Math.max(me.score ?? 1000, 100);
+        const bankroll = Math.max(me.score ?? 1000, 1000);
         const viewKey = `bet_open_${existingBet ? "done" : "pick"}_odds_${hideOdds}`;
 
         if (existingBet) {
@@ -207,7 +206,7 @@
               <div class="text-6xl animate-float">${escapeHtml(item?.icon || "🎁")}</div>
               <h2 class="text-2xl font-black text-[#261C15]">你看好「${escapeHtml(item?.name || "")}」</h2>
               <p class="text-base text-gray-600">
-                下注籌碼：<strong class="text-[#D94E34]">${existingBet.amount} 分</strong>
+                已全下籌碼：<strong class="text-[#D94E34]">${existingBet.amount} 分</strong>
                 ${!hideOdds ? `（賠率 ${item?.odds || 2}x）` : ""}
               </p>
               <button id="btnChangeBet" class="text-sm text-gray-500 underline font-bold pt-2">趁還沒截止，我想改押別項</button>
@@ -215,6 +214,7 @@
           `;
           document.getElementById("btnChangeBet").onclick = () => {
             lastViewKey = "";
+            selectedBetItem = existingBet.itemId;
             renderBetForm(bankroll, hideOdds);
           };
           return;
@@ -238,7 +238,7 @@
             <div class="text-5xl">🔒</div>
             <h2 class="text-2xl font-black text-[#261C15]">押寶已截止！</h2>
             <p class="text-base text-gray-600">
-              ${item ? `你押注了 <strong>${escapeHtml(item.icon)} ${escapeHtml(item.name)}</strong>（${existingBet.amount} 分）` : "你本輪未下注"}
+              ${item ? `你全押了 <strong>${escapeHtml(item.icon)} ${escapeHtml(item.name)}</strong>（${existingBet.amount} 分）` : "你本輪未下注"}
             </p>
             <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm font-bold text-amber-950">
               請看大螢幕！準備迎接抓周開獎或問答搶分！👶✨
@@ -359,7 +359,7 @@
             <div class="text-5xl animate-float">🔮</div>
             <h2 class="text-2xl font-black text-[#261C15]">準備揭曉抓周開獎！</h2>
             <p class="text-base text-gray-600">
-              ${item ? `你稍早押注了 <strong>${escapeHtml(item.icon)} ${escapeHtml(item.name)}</strong>（${existingBet.amount} 分）` : "你稍早未下注"}
+              ${item ? `你稍早全押了 <strong>${escapeHtml(item.icon)} ${escapeHtml(item.name)}</strong>（${existingBet.amount} 分）` : "你稍早未下注"}
             </p>
             <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm font-bold text-amber-950">
               快看現場寶寶抓了哪一樣寶物，馬上結算最終總冠軍！👶✨
@@ -393,43 +393,29 @@
     function renderBetForm(bankroll, hideOdds) {
       const items = roomData.items || [];
       if (!selectedBetItem && items.length > 0) selectedBetItem = items[0].id;
-      betAmount = Math.min(bankroll, 500);
 
       appEl.innerHTML = `
         <div class="festive-card rounded-3xl p-5 space-y-4 animate-pop">
-          <div class="text-center">
+          <div class="text-center space-y-1">
             <span class="text-xs font-black bg-amber-100 text-amber-900 px-3.5 py-1 rounded-full">🔮 第一階段：抓周神預測</span>
-            <h2 class="text-xl font-black text-[#261C15] mt-1.5">猜猜寶寶會抓哪一樣？</h2>
-            <p class="text-sm text-gray-500">可用籌碼：<strong class="text-[#D94E34]">${bankroll} 分</strong></p>
+            <h2 class="text-xl sm:text-2xl font-black text-[#261C15] pt-1">猜猜寶寶會抓哪一樣？</h2>
+            <p class="text-sm font-bold text-[#D94E34]">選定寶物即全下 ${bankroll} 籌碼！</p>
           </div>
 
-          <div class="grid grid-cols-2 gap-2.5 max-h-[42vh] overflow-y-auto p-1">
+          <div class="grid grid-cols-2 gap-3 max-h-[54vh] overflow-y-auto p-1">
             ${items.map(it => `
-              <button type="button" data-bet-id="${it.id}" class="bet-opt rounded-2xl p-3.5 border-2 text-center transition ${
-                selectedBetItem === it.id ? "border-[#D94E34] bg-amber-50 shadow-sm" : "border-stone-200 bg-white"
+              <button type="button" data-bet-id="${it.id}" class="bet-opt rounded-2xl p-4 border-2 text-center transition ${
+                selectedBetItem === it.id ? "border-[#D94E34] bg-amber-50 shadow-md scale-[1.01]" : "border-stone-200 bg-white"
               }">
-                <div class="text-4xl">${escapeHtml(it.icon)}</div>
-                <div class="font-black text-base text-[#261C15] mt-1">${escapeHtml(it.name)}</div>
-                ${!hideOdds ? `<div class="text-xs font-bold text-amber-700">賠率 ${it.odds}x</div>` : ""}
+                <div class="text-4xl sm:text-5xl">${escapeHtml(it.icon)}</div>
+                <div class="font-black text-base sm:text-lg text-[#261C15] mt-1.5">${escapeHtml(it.name)}</div>
+                ${!hideOdds ? `<div class="text-xs font-bold text-amber-700 mt-0.5">賠率 ${it.odds}x</div>` : ""}
               </button>
             `).join("")}
           </div>
 
-          <div class="bg-amber-50/90 rounded-2xl p-3.5 border border-amber-200 space-y-2">
-            <div class="flex justify-between text-sm font-black text-amber-950">
-              <span>押注分數：</span>
-              <span id="betAmountDisplay" class="text-[#D94E34] text-lg">${betAmount} 分</span>
-            </div>
-            <div class="grid grid-cols-4 gap-2">
-              <button type="button" data-amt="200" class="amt-btn bg-white border border-amber-300 rounded-xl py-2 text-sm font-black">200</button>
-              <button type="button" data-amt="500" class="amt-btn bg-white border border-amber-300 rounded-xl py-2 text-sm font-black">500</button>
-              <button type="button" data-amt="${Math.floor(bankroll / 2)}" class="amt-btn bg-white border border-amber-300 rounded-xl py-2 text-sm font-black">一半</button>
-              <button type="button" data-amt="${bankroll}" class="amt-btn bg-amber-500 text-white rounded-xl py-2 text-sm font-black">ALL IN</button>
-            </div>
-          </div>
-
-          <button id="btnConfirmBet" class="w-full py-4 rounded-2xl festive-banner text-white font-black text-lg shadow-lg btn-press">
-            🎯 確認押寶送出
+          <button id="btnConfirmBet" class="w-full py-4 rounded-2xl festive-banner text-white font-black text-lg sm:text-xl shadow-lg btn-press">
+            🎯 確認全下押寶送出
           </button>
         </div>
       `;
@@ -438,17 +424,10 @@
         btn.onclick = () => {
           selectedBetItem = btn.dataset.betId;
           document.querySelectorAll(".bet-opt").forEach(b => {
-            b.className = `bet-opt rounded-2xl p-3.5 border-2 text-center transition ${
-              b.dataset.betId === selectedBetItem ? "border-[#D94E34] bg-amber-50 shadow-sm" : "border-stone-200 bg-white"
+            b.className = `bet-opt rounded-2xl p-4 border-2 text-center transition ${
+              b.dataset.betId === selectedBetItem ? "border-[#D94E34] bg-amber-50 shadow-md scale-[1.01]" : "border-stone-200 bg-white"
             }`;
           });
-        };
-      });
-
-      document.querySelectorAll(".amt-btn").forEach(btn => {
-        btn.onclick = () => {
-          betAmount = Math.min(bankroll, Math.max(100, Number(btn.dataset.amt)));
-          document.getElementById("betAmountDisplay").textContent = `${betAmount} 分`;
         };
       });
 
@@ -457,7 +436,7 @@
         if (navigator.vibrate) navigator.vibrate(60);
         await set(ref(db, `rooms/${roomId}/bets/${guestUid}`), {
           itemId: selectedBetItem,
-          amount: betAmount,
+          amount: bankroll,
           timestamp: serverTimestamp()
         });
       };
