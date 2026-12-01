@@ -16,7 +16,7 @@
       <span id="headerName" class="font-black text-sm text-gray-900">抓周派對</span>
     </div>
     <div class="bg-amber-100 text-amber-950 font-black text-xs px-3 py-1 rounded-full">
-      目前積分：<span id="headerScore">0</span>
+      目前積分：<span id="headerScore">1000</span>
     </div>
   </header>
 
@@ -28,7 +28,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-    import { getDatabase, ref, onValue, set, get, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+    import { getDatabase, ref, onValue, set, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
     import { firebaseConfig, isFirebaseConfigured } from "./js/firebase-config.js";
     import { AVATARS } from "./js/presets.js";
 
@@ -57,7 +57,6 @@
     let betAmount = 500;
     let lastViewKey = "";
 
-    // 背景靜默匿名登入（賓客完全無感，不需帳號密碼）
     signInAnonymously(auth).catch(err => {
       appEl.innerHTML = `<div class="text-center text-rose-600 font-bold text-sm">匿名連線失敗：${err.message}</div>`;
     });
@@ -78,7 +77,7 @@
           <div class="text-center">
             <div class="text-4xl mb-2">👶</div>
             <h1 class="text-xl font-black text-gray-900">輸入派對房號</h1>
-            <p class="text-xs text-gray-500 mt-1">請看大螢幕右上角的 6 碼英文數字代碼</p>
+            <p class="text-xs text-gray-500 mt-1">請看大螢幕上的 6 碼英文數字代碼</p>
           </div>
           <input id="inputRoomCode" type="text" maxlength="6"
             class="w-full text-center text-2xl font-black tracking-widest uppercase bg-amber-50 border-2 border-amber-300 rounded-2xl py-3 focus:outline-none focus:border-amber-500"
@@ -119,7 +118,7 @@
         } else {
           document.getElementById("headerAvatar").textContent = me.avatar || "🐻";
           document.getElementById("headerName").textContent = me.name;
-          document.getElementById("headerScore").textContent = me.score || 0;
+          document.getElementById("headerScore").textContent = me.score ?? 1000;
           renderGameScreen(me);
         }
       });
@@ -135,7 +134,7 @@
           <div class="text-center">
             <span class="text-xs font-bold bg-amber-100 text-amber-900 px-3 py-1 rounded-full">房號：${roomId}</span>
             <h1 class="text-xl font-black text-gray-900 mt-2">${escapeHtml(roomData.meta?.title || "週歲抓周派對")}</h1>
-            <p class="text-xs text-gray-500 mt-1">選個可愛頭像、輸入你的稱呼即可進場！</p>
+            <p class="text-xs text-gray-500 mt-1">選個可愛頭像、輸入稱呼即可領取 1,000 籌碼進場！</p>
           </div>
 
           <div>
@@ -156,7 +155,7 @@
           </div>
 
           <button id="btnEnterGame" class="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black text-lg shadow-lg btn-press">
-            🎉 加入派對大廳
+            🎉 加入派對並開始押寶
           </button>
         </div>
       `;
@@ -182,29 +181,89 @@
         await set(ref(db, `rooms/${roomId}/players/${guestUid}`), {
           name,
           avatar: selectedAvatar,
-          score: 0
+          score: 1000
         });
       };
     }
 
     function renderGameScreen(me) {
       const meta = roomData.meta || {};
-      const phase = meta.phase || "lobby";
+      const phase = meta.phase || "bet_open";
       const qIndex = meta.qIndex || 0;
+      const hideOdds = meta.hideOdds !== false;
 
-      if (phase === "lobby") {
-        if (lastViewKey === "lobby") return;
-        lastViewKey = "lobby";
-        appEl.innerHTML = `
-          <div class="bg-white rounded-3xl p-8 text-center card-shadow border border-amber-100 space-y-4 animate-pop">
-            <div class="text-6xl animate-float">${escapeHtml(me.avatar || "🐻")}</div>
-            <h2 class="text-2xl font-black text-gray-900">${escapeHtml(me.name)}，已成功入場！</h2>
-            <p class="text-sm text-gray-600 leading-relaxed">
-              請抬頭看大螢幕，主持人按下開始後，<br/>手機畫面就會出現搶答按鈕囉！
-            </p>
-            <div class="inline-block bg-amber-100 text-amber-900 text-xs font-bold px-4 py-1.5 rounded-full">
-              等待主持人開始遊戲...
+      if (phase === "bet_open" || phase === "lobby") {
+        const existingBet = roomData.bets && roomData.bets[guestUid];
+        const bankroll = Math.max(me.score ?? 1000, 100);
+        const viewKey = `bet_open_${existingBet ? "done" : "pick"}_odds_${hideOdds}`;
+
+        if (existingBet) {
+          if (lastViewKey === viewKey) return;
+          lastViewKey = viewKey;
+          const item = (roomData.items || []).find(i => i.id === existingBet.itemId);
+          appEl.innerHTML = `
+            <div class="bg-white rounded-3xl p-7 text-center card-shadow border border-amber-200 space-y-4 animate-pop">
+              <div class="text-xs font-black bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full inline-block">✅ 押寶完成（大螢幕已同步顯示）</div>
+              <div class="text-6xl animate-float">${escapeHtml(item?.icon || "🎁")}</div>
+              <h2 class="text-xl font-black text-gray-900">你看好「${escapeHtml(item?.name || "")}」</h2>
+              <p class="text-sm text-gray-600">
+                下注籌碼：<strong class="text-orange-600">${existingBet.amount} 分</strong>
+                ${!hideOdds ? `（賠率 ${item?.odds || 2}x）` : ""}
+              </p>
+              <button id="btnChangeBet" class="text-xs text-gray-500 underline font-bold pt-2">趁還沒截止，我想改押別項</button>
             </div>
+          `;
+          document.getElementById("btnChangeBet").onclick = () => {
+            lastViewKey = "";
+            renderBetForm(bankroll, hideOdds);
+          };
+          return;
+        }
+
+        if (lastViewKey !== viewKey) {
+          lastViewKey = viewKey;
+          renderBetForm(bankroll, hideOdds);
+        }
+        return;
+      }
+
+      if (phase === "bet_locked") {
+        if (lastViewKey === "bet_locked") return;
+        lastViewKey = "bet_locked";
+        const existingBet = roomData.bets && roomData.bets[guestUid];
+        const item = existingBet && (roomData.items || []).find(i => i.id === existingBet.itemId);
+
+        appEl.innerHTML = `
+          <div class="bg-white rounded-3xl p-8 text-center card-shadow border border-amber-200 space-y-4 animate-pop">
+            <div class="text-5xl">🔒</div>
+            <h2 class="text-xl font-black text-gray-900">押寶已截止！</h2>
+            <p class="text-sm text-gray-600">
+              ${item ? `你押注了 <strong>${escapeHtml(item.icon)} ${escapeHtml(item.name)}</strong>（${existingBet.amount} 分）` : "你本輪未下注"}
+            </p>
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs font-bold text-amber-900">
+              請看大螢幕！準備迎接抓周開獎或問答搶分！👶✨
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (phase === "bet_reveal") {
+        if (lastViewKey === "bet_reveal") return;
+        lastViewKey = "bet_reveal";
+        const bRes = roomData.betResults && roomData.betResults[guestUid];
+        const won = bRes?.won;
+
+        appEl.innerHTML = `
+          <div class="bg-white rounded-3xl p-7 text-center card-shadow border-2 ${won ? "border-amber-400" : "border-gray-200"} space-y-4 animate-pop">
+            <div class="text-6xl">${won ? "🎉" : "💪"}</div>
+            <h2 class="text-2xl font-black text-gray-900">${won ? "神預測命中！" : "差一點點！"}</h2>
+            ${bRes?.betItemName ? `<p class="text-sm text-gray-600">你的預測：<strong>${escapeHtml(bRes.betItemName)}</strong> ${won ? `（贏得 +${bRes.payout} 分！）` : "（未命中，接下來靠問答追分！）"}</p>` : ""}
+            <div class="bg-amber-50 rounded-2xl p-4 border border-amber-200">
+              <div class="text-xs font-bold text-amber-800">目前總積分</div>
+              <div class="text-4xl font-black text-orange-600 mt-1">${me.score ?? 1000} 分</div>
+            </div>
+            <p class="text-xs text-gray-500">準備進入第二階段：問答搶分賽！</p>
           </div>
         `;
         return;
@@ -283,59 +342,27 @@
               <div class="text-xs opacity-80">本題獲得積分</div>
               <div class="text-3xl font-black">+${earned} 分</div>
             </div>
-            <p class="text-xs opacity-90 pt-2">請看大螢幕目前排行榜，準備下一階段！</p>
+            <p class="text-xs opacity-90 pt-2">請看大螢幕目前排行榜！</p>
           </div>
         `;
         return;
       }
 
-      if (phase === "bet_open") {
-        const existingBet = roomData.bets && roomData.bets[guestUid];
-        const bankroll = Math.max(me.score || 0, 500);
-        const viewKey = `bet_open_${existingBet ? "done" : "pick"}`;
-
-        if (existingBet) {
-          if (lastViewKey === viewKey) return;
-          lastViewKey = viewKey;
-          const item = (roomData.items || []).find(i => i.id === existingBet.itemId);
-          appEl.innerHTML = `
-            <div class="bg-white rounded-3xl p-7 text-center card-shadow border border-amber-200 space-y-4 animate-pop">
-              <div class="text-xs font-black bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full inline-block">✅ 押寶完成</div>
-              <div class="text-6xl animate-float">${escapeHtml(item?.icon || "🎁")}</div>
-              <h2 class="text-xl font-black text-gray-900">你看好「${escapeHtml(item?.name || "")}」</h2>
-              <p class="text-sm text-gray-600">下注籌碼：<strong class="text-orange-600">${existingBet.amount} 分</strong>（賠率 ${item?.odds || 2}x）</p>
-              <button id="btnChangeBet" class="text-xs text-gray-500 underline font-bold pt-2">趁還沒截止，我想改押別項</button>
-            </div>
-          `;
-          document.getElementById("btnChangeBet").onclick = () => {
-            lastViewKey = "";
-            renderBetForm(bankroll);
-          };
-          return;
-        }
-
-        if (lastViewKey !== viewKey) {
-          lastViewKey = viewKey;
-          renderBetForm(bankroll);
-        }
-        return;
-      }
-
-      if (phase === "bet_locked") {
-        if (lastViewKey === "bet_locked") return;
-        lastViewKey = "bet_locked";
+      if (phase === "grab_reveal") {
+        if (lastViewKey === "grab_reveal") return;
+        lastViewKey = "grab_reveal";
         const existingBet = roomData.bets && roomData.bets[guestUid];
         const item = existingBet && (roomData.items || []).find(i => i.id === existingBet.itemId);
 
         appEl.innerHTML = `
           <div class="bg-white rounded-3xl p-8 text-center card-shadow border border-amber-200 space-y-4 animate-pop">
-            <div class="text-5xl">🔒</div>
-            <h2 class="text-xl font-black text-gray-900">下注已截止！</h2>
+            <div class="text-5xl animate-float">🔮</div>
+            <h2 class="text-xl font-black text-gray-900">準備揭曉抓周開獎！</h2>
             <p class="text-sm text-gray-600">
-              ${item ? `你押注了 <strong>${escapeHtml(item.icon)} ${escapeHtml(item.name)}</strong>（${existingBet.amount} 分）` : "你本輪未下注"}
+              ${item ? `你稍早押注了 <strong>${escapeHtml(item.icon)} ${escapeHtml(item.name)}</strong>（${existingBet.amount} 分）` : "你稍早未下注"}
             </p>
             <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs font-bold text-amber-900">
-              快看現場寶寶準備爬向哪一樣寶物囉！👶✨
+              快看現場寶寶抓了哪一樣寶物，馬上結算最終總冠軍！👶✨
             </div>
           </div>
         `;
@@ -345,17 +372,17 @@
       if (phase === "final") {
         if (lastViewKey === "final") return;
         lastViewKey = "final";
-        const fRes = roomData.finalResults && roomData.finalResults[guestUid];
-        const won = fRes?.won;
+        const bRes = roomData.betResults && roomData.betResults[guestUid];
+        const won = bRes?.won;
 
         appEl.innerHTML = `
           <div class="bg-white rounded-3xl p-7 text-center card-shadow border-2 ${won ? "border-amber-400" : "border-gray-200"} space-y-4 animate-pop">
             <div class="text-6xl">${won ? "🏆" : "🎈"}</div>
             <h2 class="text-2xl font-black text-gray-900">${won ? "神預測命中！" : "感謝參與抓周同樂！"}</h2>
-            ${fRes?.betItemName ? `<p class="text-sm text-gray-600">你的預測：<strong>${escapeHtml(fRes.betItemName)}</strong> ${won ? `（贏得 +${fRes.payout} 分！）` : "（未命中）"}</p>` : ""}
+            ${bRes?.betItemName ? `<p class="text-sm text-gray-600">你的押寶預測：<strong>${escapeHtml(bRes.betItemName)}</strong> ${won ? `（贏得 +${bRes.payout} 分！）` : "（未命中）"}</p>` : ""}
             <div class="bg-amber-50 rounded-2xl p-4 border border-amber-200">
               <div class="text-xs font-bold text-amber-800">你的最終總積分</div>
-              <div class="text-4xl font-black text-orange-600 mt-1">${me.score || 0} 分</div>
+              <div class="text-4xl font-black text-orange-600 mt-1">${me.score ?? 1000} 分</div>
             </div>
             <p class="text-xs text-gray-400">請看大螢幕最終頒獎台名單！</p>
           </div>
@@ -363,7 +390,7 @@
       }
     }
 
-    function renderBetForm(bankroll) {
+    function renderBetForm(bankroll, hideOdds) {
       const items = roomData.items || [];
       if (!selectedBetItem && items.length > 0) selectedBetItem = items[0].id;
       betAmount = Math.min(bankroll, 500);
@@ -371,9 +398,9 @@
       appEl.innerHTML = `
         <div class="bg-white rounded-3xl p-5 card-shadow border border-amber-200 space-y-4 animate-pop">
           <div class="text-center">
-            <span class="text-xs font-black bg-rose-100 text-rose-800 px-3 py-1 rounded-full">🔮 抓周神預測</span>
+            <span class="text-xs font-black bg-rose-100 text-rose-800 px-3 py-1 rounded-full">🔮 第一階段：抓周神預測</span>
             <h2 class="text-lg font-black text-gray-900 mt-1.5">猜猜寶寶會抓哪一樣？</h2>
-            <p class="text-xs text-gray-500">可用籌碼：<strong class="text-amber-700">${bankroll} 分</strong>（不足 500 自動補足保底 500）</p>
+            <p class="text-xs text-gray-500">可用籌碼：<strong class="text-amber-700">${bankroll} 分</strong></p>
           </div>
 
           <div class="grid grid-cols-2 gap-2.5 max-h-[42vh] overflow-y-auto p-1">
@@ -383,7 +410,7 @@
               }">
                 <div class="text-3xl">${escapeHtml(it.icon)}</div>
                 <div class="font-black text-sm text-gray-900 mt-1">${escapeHtml(it.name)}</div>
-                <div class="text-[11px] font-bold text-amber-700">賠率 ${it.odds}x</div>
+                ${!hideOdds ? `<div class="text-[11px] font-bold text-amber-700">賠率 ${it.odds}x</div>` : ""}
               </button>
             `).join("")}
           </div>
