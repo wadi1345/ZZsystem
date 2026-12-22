@@ -210,6 +210,15 @@
     import { PRESET_ITEMS, DEFAULT_QUESTIONS } from "./js/presets.js";
 
     let items = JSON.parse(localStorage.getItem("zz_draft_items")) || structuredClone(PRESET_ITEMS);
+    // 合併新版內建物品：舊草稿沒有的新項目自動補進來，已有項目同步新名稱與圖示（保留勾選與倍率）
+    {
+      const byId = new Map(items.map(i => [i.id, i]));
+      for (const preset of PRESET_ITEMS) {
+        const existing = byId.get(preset.id);
+        if (!existing) items.push(structuredClone(preset));
+        else { existing.name = preset.name; existing.icon = preset.icon; existing.desc = preset.desc; }
+      }
+    }
     let questions = JSON.parse(localStorage.getItem("zz_draft_questions")) || structuredClone(DEFAULT_QUESTIONS);
     let savedTitle = localStorage.getItem("zz_draft_title");
     if (savedTitle) document.getElementById("eventTitle").value = savedTitle;
