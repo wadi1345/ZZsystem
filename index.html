@@ -85,6 +85,10 @@
             <input id="hideOddsToggle" type="checkbox" checked class="w-4 h-4 accent-[#D94E34]" />
             <span>前台隱藏倍率</span>
           </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer bg-amber-50 border border-amber-200 text-amber-900 px-3 py-1.5 rounded-xl text-xs font-bold select-none" title="勾選後大螢幕與賓客手機皆不顯示物品含意，僅顯示物品名稱">
+            <input id="hideDescToggle" type="checkbox" class="w-4 h-4 accent-[#D94E34]" />
+            <span>前台隱藏含意</span>
+          </label>
           <button id="btnPreset8" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 hover:bg-amber-200">經典 8 項</button>
           <button id="btnSelectAllItems" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-stone-100 text-stone-700 hover:bg-stone-200">全選</button>
           <button id="btnClearItems" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-stone-100 text-stone-700 hover:bg-stone-200">清空</button>
@@ -213,6 +217,13 @@
     const hideOddsEl = document.getElementById("hideOddsToggle");
     if (savedHideOdds !== null) hideOddsEl.checked = savedHideOdds === "true";
 
+    const hideDescEl = document.getElementById("hideDescToggle");
+    const savedHideDesc = localStorage.getItem("zz_draft_hide_desc");
+    if (savedHideDesc !== null) hideDescEl.checked = savedHideDesc === "true";
+    hideDescEl.onchange = () => {
+      localStorage.setItem("zz_draft_hide_desc", String(hideDescEl.checked));
+      saveDraft();
+    };
     hideOddsEl.onchange = () => {
       saveLocalDraft();
       renderItems();
@@ -282,6 +293,7 @@
       localStorage.setItem("zz_draft_items", JSON.stringify(items));
       localStorage.setItem("zz_draft_questions", JSON.stringify(questions));
       localStorage.setItem("zz_draft_hide_odds", String(hideOddsEl.checked));
+      localStorage.setItem("zz_draft_hide_desc", String(document.getElementById("hideDescToggle").checked));
     }
 
     function showStatus(msg, isError = false) {
@@ -717,6 +729,7 @@
           items,
           questions,
           hideOdds: hideOddsEl.checked,
+          hideDesc: document.getElementById("hideDescToggle").checked,
           updatedAt: Date.now()
         });
         showStatus("☁️ 已成功儲存至你的 Google 雲端帳號！");
@@ -738,6 +751,7 @@
         if (data.items) items = data.items;
         if (data.questions) questions = data.questions;
         if (typeof data.hideOdds === "boolean") hideOddsEl.checked = data.hideOdds;
+        if (typeof data.hideDesc === "boolean") document.getElementById("hideDescToggle").checked = data.hideDesc;
         saveLocalDraft();
         renderItems();
         renderQuestions();
@@ -798,6 +812,7 @@
             title: document.getElementById("eventTitle").value.trim() || "週歲抓周互動派對",
             phase: "bet_open",
             hideOdds: hideOddsEl.checked,
+          hideDesc: document.getElementById("hideDescToggle").checked,
             betsSettled: false,
             qIndex: 0,
             qStartTime: 0,
