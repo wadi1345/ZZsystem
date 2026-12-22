@@ -190,11 +190,12 @@
       const phase = meta.phase || "bet_open";
       const qIndex = meta.qIndex || 0;
       const hideOdds = meta.hideOdds !== false;
+      const hideDesc = meta.hideDesc === true;
 
       if (phase === "bet_open" || phase === "lobby") {
         const existingBet = roomData.bets && roomData.bets[guestUid];
         const bankroll = Math.max(me.score ?? 1000, 1000);
-        const viewKey = `bet_open_${existingBet ? "done" : "pick"}_odds_${hideOdds}`;
+        const viewKey = `bet_open_${existingBet ? "done" : "pick"}_odds_${hideOdds}_desc_${hideDesc}`;
 
         if (existingBet) {
           if (lastViewKey === viewKey) return;
@@ -205,6 +206,7 @@
               <div class="text-sm font-black bg-emerald-100 text-emerald-900 px-3.5 py-1 rounded-full inline-block">✅ 押寶完成（大螢幕已同步顯示）</div>
               <div class="text-6xl animate-float">${escapeHtml(item?.icon || "🎁")}</div>
               <h2 class="text-2xl font-black text-[#261C15]">你看好「${escapeHtml(item?.name || "")}」</h2>
+              ${!hideDesc && item?.desc ? `<p class="text-sm text-gray-500">${escapeHtml(item.desc)}</p>` : ""}
               <p class="text-base text-gray-600">
                 已全下籌碼：<strong class="text-[#D94E34]">${existingBet.amount} 分</strong>
                 ${!hideOdds ? `（賠率 ${item?.odds || 2}x）` : ""}
@@ -215,14 +217,14 @@
           document.getElementById("btnChangeBet").onclick = () => {
             lastViewKey = "";
             selectedBetItem = existingBet.itemId;
-            renderBetForm(bankroll, hideOdds);
+            renderBetForm(bankroll, hideOdds, hideDesc);
           };
           return;
         }
 
         if (lastViewKey !== viewKey) {
           lastViewKey = viewKey;
-          renderBetForm(bankroll, hideOdds);
+          renderBetForm(bankroll, hideOdds, hideDesc);
         }
         return;
       }
@@ -390,7 +392,7 @@
       }
     }
 
-    function renderBetForm(bankroll, hideOdds) {
+    function renderBetForm(bankroll, hideOdds, hideDesc) {
       const items = roomData.items || [];
       if (!selectedBetItem && items.length > 0) selectedBetItem = items[0].id;
 
@@ -409,6 +411,7 @@
               }">
                 <div class="text-4xl sm:text-5xl">${escapeHtml(it.icon)}</div>
                 <div class="font-black text-base sm:text-lg text-[#261C15] mt-1.5">${escapeHtml(it.name)}</div>
+                ${!hideDesc && it.desc ? `<div class="text-xs text-gray-500 mt-0.5">${escapeHtml(it.desc)}</div>` : ""}
                 ${!hideOdds ? `<div class="text-xs font-bold text-amber-700 mt-0.5">賠率 ${it.odds}x</div>` : ""}
               </button>
             `).join("")}
